@@ -10,12 +10,16 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { mergeOpenApiSchemas } from "./lib/openapi-schema";
+import {
+	type ConnectionEnvironment,
+	connectionRoutes,
+} from "./modules/connections/routes";
 import { openApiHandler, rpcHandler } from "./orpc/handler";
 import { router } from "./orpc/router";
 
 const reportBodyLimit = bodyLimit({ maxSize: 8 * 1024 * 1024 });
 
-export const app = new Hono()
+export const app = new Hono<ConnectionEnvironment>()
 	.basePath("/api")
 	.use(async (c, next) => {
 		const start = Date.now();
@@ -41,6 +45,7 @@ export const app = new Hono()
 	)
 	// Auth handler
 	.on(["POST", "GET"], "/auth/**", (c) => auth.handler(c.req.raw))
+	.route("/connections", connectionRoutes)
 	.use("/tracking/*", reportBodyLimit)
 	.use("/rpc/tracking/*", reportBodyLimit)
 	// OpenAPI schema endpoint

@@ -41,6 +41,7 @@ model User {
     twofactors         TwoFactor[]
     aiChats            AiChat[]
     campaignReport     CampaignReport?
+    connections        Connection[]
     costSettings       WorkspaceCostSettings?
     blogPosts          BlogPost[]
     productUpdates     ProductUpdate[] @relation("productUpdates")
@@ -148,6 +149,7 @@ model Organization {
     purchases          Purchase[]
     aiChats            AiChat[]
     campaignReport     CampaignReport?
+    connections        Connection[]
     costSettings       WorkspaceCostSettings?
 
     @@unique([slug])
@@ -301,4 +303,105 @@ model ProductUpdate {
     @@index([published])
     @@index([authorId])
     @@map("product_update")
+}
+
+model Connection {
+    id                    String    @id @default(cuid())
+    workspaceId           String    @map("workspace_id")
+    userId                String?   @map("user_id")
+    user                  User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    organizationId        String?   @map("organization_id")
+    organization          Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+    provider              String
+    externalAccountId     String    @map("external_account_id")
+    accountName           String    @map("account_name")
+    encryptedAccessToken  String    @db.Text @map("encrypted_access_token")
+    encryptedRefreshToken String?   @db.Text @map("encrypted_refresh_token")
+    expiresAt             DateTime? @map("expires_at")
+    scopes                String[]
+    status                String    @default("active")
+    lastSyncedAt          DateTime? @map("last_synced_at")
+    lastError             String?   @map("last_error")
+    nextSyncAt            DateTime  @default(now()) @map("next_sync_at")
+    requestedAt           DateTime? @map("requested_at")
+    syncedThrough         DateTime? @map("synced_through")
+    backfillUntil         DateTime? @map("backfill_until")
+    syncLease             String?   @map("sync_lease")
+    leaseUntil            DateTime? @map("lease_until")
+    createdAt             DateTime  @default(now()) @map("created_at")
+    updatedAt             DateTime  @updatedAt @map("updated_at")
+    facts                 ConnectionFact[]
+    days                  ConnectionDay[]
+    pages                 ConnectionSyncPage[]
+
+    @@unique([workspaceId, provider, externalAccountId])
+    @@index([nextSyncAt])
+    @@index([provider, externalAccountId])
+    @@map("connections")
+}
+
+model ConnectionAuthorization {
+    id             String    @id
+    userId         String    @map("user_id")
+    workspaceId    String    @map("workspace_id")
+    provider       String
+    shop           String?
+    encryptedGrant String?   @db.Text @map("encrypted_grant")
+    expiresAt      DateTime  @map("expires_at")
+    consumedAt     DateTime? @map("consumed_at")
+    createdAt      DateTime  @default(now()) @map("created_at")
+
+    @@index([userId, createdAt])
+    @@index([expiresAt])
+    @@map("connection_authorization")
+}
+
+model ConnectionFact {
+    connectionId String @map("connection_id")
+    connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+    key          String
+    date         String @db.VarChar(10)
+    currency     String @db.VarChar(3)
+    channel      String @db.VarChar(200)
+    campaign     String @db.VarChar(200)
+    campaignId   String? @map("campaign_id")
+    sales        BigInt
+    refunds      BigInt
+    spend        BigInt?
+    costs        BigInt?
+    orders       Int
+    clicks       BigInt
+    @@id([connectionId, key])
+    @@index([connectionId, date])
+    @@map("connection_fact")
+}
+
+model ConnectionDay {
+    connectionId String @map("connection_id")
+    connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+    date         String @db.VarChar(10)
+    currency     String @db.VarChar(3)
+    channel      String @db.VarChar(200)
+    campaign     String @db.VarChar(200)
+    campaignKey  String @map("campaign_key")
+    campaignId   String? @map("campaign_id")
+    sales        BigInt
+    refunds      BigInt
+    spend        BigInt?
+    costs        BigInt?
+    orders       Int
+    clicks       BigInt
+    @@id([connectionId, date, channel, campaignKey, currency])
+    @@map("connection_day")
+}
+
+// Short-lived, token-free staging. A failed or incomplete page sequence never reaches the report.
+model ConnectionSyncPage {
+    id           Int @id @default(autoincrement())
+    connectionId String @map("connection_id")
+    connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+    lease        String
+    rows         Json
+    @@index([connectionId, lease])
+    @@map("connection_sync_page")
 }

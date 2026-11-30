@@ -1,7 +1,9 @@
 import { app } from "@repo/api";
-import { handle } from "hono/vercel";
+import { after } from "next/server";
 
-const handler = handle(app);
+export const maxDuration = 300;
+
+const handler = (request: Request) => app.fetch(request, { after });
 
 export const GET = handler;
 export const POST = handler;

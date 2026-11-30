@@ -106,6 +106,36 @@ export const ProductUpdateScalarFieldEnumSchema = z.enum(['id', 'title', 'conten
 
 export type ProductUpdateScalarFieldEnum = z.infer<typeof ProductUpdateScalarFieldEnumSchema>;
 
+// File: ConnectionScalarFieldEnum.schema.ts
+
+export const ConnectionScalarFieldEnumSchema = z.enum(['id', 'workspaceId', 'userId', 'organizationId', 'provider', 'externalAccountId', 'accountName', 'encryptedAccessToken', 'encryptedRefreshToken', 'expiresAt', 'scopes', 'status', 'lastSyncedAt', 'lastError', 'nextSyncAt', 'requestedAt', 'syncedThrough', 'backfillUntil', 'syncLease', 'leaseUntil', 'createdAt', 'updatedAt'])
+
+export type ConnectionScalarFieldEnum = z.infer<typeof ConnectionScalarFieldEnumSchema>;
+
+// File: ConnectionAuthorizationScalarFieldEnum.schema.ts
+
+export const ConnectionAuthorizationScalarFieldEnumSchema = z.enum(['id', 'userId', 'workspaceId', 'provider', 'shop', 'encryptedGrant', 'expiresAt', 'consumedAt', 'createdAt'])
+
+export type ConnectionAuthorizationScalarFieldEnum = z.infer<typeof ConnectionAuthorizationScalarFieldEnumSchema>;
+
+// File: ConnectionFactScalarFieldEnum.schema.ts
+
+export const ConnectionFactScalarFieldEnumSchema = z.enum(['connectionId', 'key', 'date', 'currency', 'channel', 'campaign', 'campaignId', 'sales', 'refunds', 'spend', 'costs', 'orders', 'clicks'])
+
+export type ConnectionFactScalarFieldEnum = z.infer<typeof ConnectionFactScalarFieldEnumSchema>;
+
+// File: ConnectionDayScalarFieldEnum.schema.ts
+
+export const ConnectionDayScalarFieldEnumSchema = z.enum(['connectionId', 'date', 'currency', 'channel', 'campaign', 'campaignKey', 'campaignId', 'sales', 'refunds', 'spend', 'costs', 'orders', 'clicks'])
+
+export type ConnectionDayScalarFieldEnum = z.infer<typeof ConnectionDayScalarFieldEnumSchema>;
+
+// File: ConnectionSyncPageScalarFieldEnum.schema.ts
+
+export const ConnectionSyncPageScalarFieldEnumSchema = z.enum(['id', 'connectionId', 'lease', 'rows'])
+
+export type ConnectionSyncPageScalarFieldEnum = z.infer<typeof ConnectionSyncPageScalarFieldEnumSchema>;
+
 // File: SortOrder.schema.ts
 
 export const SortOrderSchema = z.enum(['asc', 'desc'])
@@ -418,4 +448,105 @@ export const ProductUpdateSchema = z.object({
 });
 
 export type ProductUpdateType = z.infer<typeof ProductUpdateSchema>;
+
+
+// File: Connection.schema.ts
+
+export const ConnectionSchema = z.object({
+  id: z.string(),
+  workspaceId: z.string(),
+  userId: z.string().nullish(),
+  organizationId: z.string().nullish(),
+  provider: z.string(),
+  externalAccountId: z.string(),
+  accountName: z.string(),
+  encryptedAccessToken: z.string(),
+  encryptedRefreshToken: z.string().nullish(),
+  expiresAt: z.date().nullish(),
+  scopes: z.array(z.string()),
+  status: z.string().default("active"),
+  lastSyncedAt: z.date().nullish(),
+  lastError: z.string().nullish(),
+  nextSyncAt: z.date(),
+  requestedAt: z.date().nullish(),
+  syncedThrough: z.date().nullish(),
+  backfillUntil: z.date().nullish(),
+  syncLease: z.string().nullish(),
+  leaseUntil: z.date().nullish(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
+export type ConnectionType = z.infer<typeof ConnectionSchema>;
+
+
+// File: ConnectionAuthorization.schema.ts
+
+export const ConnectionAuthorizationSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  workspaceId: z.string(),
+  provider: z.string(),
+  shop: z.string().nullish(),
+  encryptedGrant: z.string().nullish(),
+  expiresAt: z.date(),
+  consumedAt: z.date().nullish(),
+  createdAt: z.date(),
+});
+
+export type ConnectionAuthorizationType = z.infer<typeof ConnectionAuthorizationSchema>;
+
+
+// File: ConnectionFact.schema.ts
+
+export const ConnectionFactSchema = z.object({
+  connectionId: z.string(),
+  key: z.string(),
+  date: z.string(),
+  currency: z.string(),
+  channel: z.string(),
+  campaign: z.string(),
+  campaignId: z.string().nullish(),
+  sales: z.bigint(),
+  refunds: z.bigint(),
+  spend: z.bigint().nullish(),
+  costs: z.bigint().nullish(),
+  orders: z.number().int(),
+  clicks: z.bigint(),
+});
+
+export type ConnectionFactType = z.infer<typeof ConnectionFactSchema>;
+
+
+// File: ConnectionDay.schema.ts
+
+export const ConnectionDaySchema = z.object({
+  connectionId: z.string(),
+  date: z.string(),
+  currency: z.string(),
+  channel: z.string(),
+  campaign: z.string(),
+  campaignKey: z.string(),
+  campaignId: z.string().nullish(),
+  sales: z.bigint(),
+  refunds: z.bigint(),
+  spend: z.bigint().nullish(),
+  costs: z.bigint().nullish(),
+  orders: z.number().int(),
+  clicks: z.bigint(),
+});
+
+export type ConnectionDayType = z.infer<typeof ConnectionDaySchema>;
+
+
+// File: ConnectionSyncPage.schema.ts
+
+export const ConnectionSyncPageSchema = z.object({
+  id: z.number().int(),
+  connectionId: z.string(),
+  lease: z.string(),
+  rows: z.unknown().refine((val) => { const getDepth = (obj: unknown, depth: number = 0): number => { if (depth > 10) return depth; if (obj === null || typeof obj !== 'object') return depth; const values = Object.values(obj as Record<string, unknown>); if (values.length === 0) return depth; return Math.max(...values.map(v => getDepth(v, depth + 1))); }; return getDepth(val) <= 10; }, "JSON nesting depth exceeds maximum of 10"),
+});
+
+export type ConnectionSyncPageType = z.infer<typeof ConnectionSyncPageSchema>;
 

@@ -32,6 +32,7 @@ import {
 	OrderAttributionImport,
 	type OrderEvidence,
 } from "./OrderAttributionImport";
+import { connectionQuery, ReportConnections } from "./ReportConnections";
 import { WorkspaceCostSettingsForm } from "./WorkspaceCostSettingsForm";
 
 interface ReportPreview {
@@ -150,12 +151,31 @@ export function CampaignReport({
 		name: string;
 		issues: CampaignCsvIssue[];
 	} | null>(null);
-	const report = useQuery(
+	const importedReport = useQuery(
 		orpc.tracking.getReport.queryOptions({
 			input: { organizationId },
 			queryKey: ["campaign-report", viewerId, organizationId ?? null],
 		}),
 	);
+	const connections = useQuery(connectionQuery(viewerId, organizationId));
+	const accounts = connections.data?.connections ?? [];
+	const [sourceChoice, setSourceChoice] = useState<
+		"import" | "connected" | null
+	>(null);
+	const showConnected = accounts.length > 0 && sourceChoice !== "import";
+	const connectedReport = useQuery({
+		...orpc.tracking.getReport.queryOptions({
+			input: { organizationId, source: "connected" },
+			queryKey: [
+				"connected-campaign-report",
+				viewerId,
+				organizationId ?? null,
+				accounts.map((account) => [account.id, account.lastSyncedAt]),
+			],
+		}),
+		enabled: showConnected,
+	});
+	const report = showConnected ? connectedReport : importedReport;
 	const save = useMutation(orpc.tracking.saveReport.mutationOptions());
 	const saveSettings = useMutation(
 		orpc.tracking.saveCostSettings.mutationOptions(),
@@ -181,7 +201,7 @@ export function CampaignReport({
 	}, [preview, saved]);
 	const busy = reading || save.isPending || Boolean(checkingCsv);
 	const displayKey = preview ? `preview-${version}` : saved?.revision;
-	const firstReport = saved && !saved.revision && !preview;
+	const firstReport = saved && !saved.rows.length && !preview;
 	const WorkspaceIcon = organizationId ? Building2Icon : FolderIcon;
 
 	useEffect(() => {
@@ -202,7 +222,10 @@ export function CampaignReport({
 
 	function showPreview(data: Omit<ReportPreview, "expectedRevision">) {
 		setCsvProblems(null);
-		setPreview({ ...data, expectedRevision: saved?.revision ?? null });
+		setPreview({
+			...data,
+			expectedRevision: importedReport.data?.revision ?? null,
+		});
 		setVersion((previous) => previous + 1);
 		setNotice("");
 		setAlert("");
@@ -247,7 +270,7 @@ export function CampaignReport({
 	}
 
 	async function savePreview() {
-		if (!preview || preview.sample || !saved?.canEdit) {
+		if (!preview || preview.sample || !importedReport.data?.canEdit) {
 			return;
 		}
 		setReading(true);
@@ -261,7 +284,8 @@ export function CampaignReport({
 					? { attributionSource: preview.attributionSource }
 					: { rows: preview.rows }),
 			});
-			await report.refetch();
+			await importedReport.refetch();
+			setSourceChoice("import");
 			setPreview(null);
 			setNotice("Report saved.");
 		} catch (cause) {
@@ -269,7 +293,7 @@ export function CampaignReport({
 				setAlert(
 					"The saved report changed after this preview opened. Close the preview to review the latest version before importing again.",
 				);
-				await report.refetch();
+				await importedReport.refetch();
 			} else {
 				setAlert(
 					"The report could not be saved. Your preview is still open.",
@@ -282,8 +306,11 @@ export function CampaignReport({
 
 	async function saveCostSettings(settings: WorkspaceCostDefaults | null) {
 		await saveSettings.mutateAsync({ organizationId, settings });
-		const updated = await report.refetch();
-		if (updated.isError) {
+		const [imported, connected] = await Promise.all([
+			importedReport.refetch(),
+			showConnected ? connectedReport.refetch() : undefined,
+		]);
+		if (imported.isError || connected?.isError) {
 			setNotice(
 				"Cost settings saved. Retry loading the report to see the updated estimates.",
 			);
@@ -311,18 +338,50 @@ export function CampaignReport({
 						and variable costs.
 					</p>
 				</div>
-				{!firstReport && (!report.isPending || preview) && (
-					<Button
-						type="button"
-						variant="outline"
-						onClick={() => input.current?.click()}
-						disabled={busy}
-					>
-						<UploadIcon className="size-4" aria-hidden="true" />{" "}
-						Import CSV
-					</Button>
-				)}
 			</header>
+			<ReportConnections
+				viewerId={viewerId}
+				organizationId={organizationId}
+				data={connections.data}
+				pending={connections.isPending}
+				failed={connections.isError}
+				retry={() => void connections.refetch()}
+				empty={Boolean(firstReport && !accounts.length)}
+			/>
+			{accounts.length > 0 &&
+				importedReport.data?.revision &&
+				!preview && (
+					<fieldset
+						aria-label="Report data source"
+						className="flex flex-wrap gap-2"
+					>
+						<Button
+							type="button"
+							size="sm"
+							variant={showConnected ? "primary" : "outline"}
+							aria-pressed={showConnected}
+							onClick={() => setSourceChoice("connected")}
+						>
+							Connected accounts
+						</Button>
+						<Button
+							type="button"
+							size="sm"
+							variant={!showConnected ? "primary" : "outline"}
+							aria-pressed={!showConnected}
+							onClick={() => setSourceChoice("import")}
+						>
+							Saved import
+						</Button>
+					</fieldset>
+				)}
+			{firstReport && showConnected && (
+				<p role="status" className="text-sm text-muted-foreground">
+					{accounts.some((account) => !account.lastSyncedAt)
+						? "Your campaign report will appear after the first sync."
+						: "Your connected accounts have no campaign activity for the synced dates."}
+				</p>
+			)}
 			{saved && (
 				<WorkspaceCostSettingsForm
 					settings={saved.costSettings}
@@ -361,12 +420,7 @@ export function CampaignReport({
 				</p>
 			)}
 			{firstReport && (
-				<FirstCampaignReport
-					busy={busy}
-					canEdit={saved.canEdit}
-					onImport={() => input.current?.click()}
-					onExample={openExample}
-				/>
+				<FirstCampaignReport busy={busy} onExample={openExample} />
 			)}
 			{preview && (
 				<section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-400/30 dark:bg-indigo-950/45">
@@ -389,18 +443,19 @@ export function CampaignReport({
 						</p>
 					</div>
 					<div className="flex flex-wrap gap-2">
-						{!preview.sample && saved?.canEdit && (
+						{!preview.sample && importedReport.data?.canEdit && (
 							<Button
 								type="button"
 								variant="primary"
 								disabled={
 									busy ||
-									preview.expectedRevision !== saved.revision
+									preview.expectedRevision !==
+										importedReport.data?.revision
 								}
 								loading={save.isPending}
 								onClick={savePreview}
 							>
-								{saved.revision
+								{importedReport.data.revision
 									? "Replace saved report"
 									: "Save report"}
 							</Button>
@@ -422,8 +477,9 @@ export function CampaignReport({
 			)}
 			{preview &&
 				!preview.sample &&
-				saved &&
-				preview.expectedRevision !== saved.revision &&
+				importedReport.data &&
+				preview.expectedRevision !==
+					(importedReport.data?.revision ?? null) &&
 				!alert && (
 					<Alert>
 						The saved report has changed. Close the preview to
@@ -470,6 +526,16 @@ export function CampaignReport({
 			)}
 			<Card className="space-y-4 p-5 sm:px-6">
 				<h2 className="text-lg font-semibold">Import options</h2>
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					onClick={() => input.current?.click()}
+					disabled={busy}
+				>
+					<UploadIcon className="size-4" aria-hidden="true" /> Import
+					CSV
+				</Button>
 				<div className="[&>details]:border-0 [&>details]:pt-0 [&_summary]:rounded-sm [&_summary]:focus-visible:outline-teal-700 dark:[&_summary]:focus-visible:outline-teal-300">
 					<OrderAttributionImport
 						key={displayKey}

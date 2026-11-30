@@ -8,6 +8,7 @@ import {
 } from "@repo/database";
 import { z } from "zod";
 import { protectedProcedure } from "../../orpc/procedures";
+import { readConnectedReport } from "../connections/read-report";
 import { attributeOrders } from "./attribution/attribute-orders";
 import {
 	AttributionInputError,
@@ -33,7 +34,11 @@ const getReport = protectedProcedure
 		tags: ["Tracking"],
 		summary: "Read the workspace campaign report",
 	})
-	.input(reportScope)
+	.input(
+		reportScope.extend({
+			source: z.enum(["connected", "import"]).optional(),
+		}),
+	)
 	.handler(async ({ input, context }) => {
 		const saved = await db.$transaction(
 			async (tx) => {
@@ -43,7 +48,10 @@ const getReport = protectedProcedure
 					input.organizationId,
 					false,
 				);
-				const report = await readCampaignReport(tx, scope);
+				const report =
+					input.source === "connected"
+						? await readConnectedReport(tx, scope)
+						: await readCampaignReport(tx, scope);
 				const costSettings = await readWorkspaceCostSettings(tx, scope);
 				return { ...report, costSettings, canEdit };
 			},

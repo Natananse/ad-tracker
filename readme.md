@@ -26,11 +26,13 @@ The app uses email/password locally. Google, GitHub, paid checkout and AI need t
 
 ## Campaign report
 
-Open `/demo` for the public sample. Signing in opens the workspace’s **Campaign report**. In an empty workspace, choose **Explore sample report** or **Import CSV** to preview your own data. Save the report to see it the next time you sign in. Organization members can read shared reports. Owners and admins can replace them. Concurrent saves use a revision check.
+Open `/demo` for the public sample. In the signed-in **Campaign report**, connect a Shopify store and a Meta ad account to sync sales, refunds and campaign spend automatically. The first sync requests up to 90 days of history. Follow the provider setup guide before enabling connections. [Connections, permissions and scheduling](docs/CONNECTIONS.md)
+
+**Import options** lets you preview and save CSV or JSON files. **Explore sample report** opens the example. When a workspace has both connected data and a saved import, use the source selector to switch between them. Organization members can read shared reports. Owners and admins can manage connections and replace saved imports. Concurrent saves use a revision check.
 
 For first-click or last-click reporting, open **Import orders and ad clicks (JSON)** and import a normalized JSON snapshot of orders, refunds, eligible clicks and daily spend. Choose a 7- or 28-day lookback, inspect order evidence, then save. The API computes the result and stores the normalized source with the report so it can be recalculated. [Order snapshot format and example](packages/api/modules/tracking/attribution/README.md)
 
-The source of data in this version is file import. Run `pnpm --filter @repo/database migrate:deploy` and `pnpm --filter @repo/database generate` before starting the updated app. Fresh local installations run both commands during setup. If an older database was created with `db push` and Prisma reports P3005, first verify that its existing tables and constraints match `00000000000000_init`. Once verified, record that baseline with `pnpm --filter @repo/database exec prisma migrate resolve --applied 00000000000000_init` and rerun the deployment command.
+Run `pnpm --filter @repo/database migrate:deploy` and `pnpm --filter @repo/database generate` before starting the updated app. Fresh local installations run both commands during setup. If an older database was created with `db push` and Prisma reports P3005, first verify that its existing tables and constraints match `00000000000000_init`. Once verified, record that baseline with `pnpm --filter @repo/database exec prisma migrate resolve --applied 00000000000000_init` and rerun the deployment command.
 
 Choose **Download CSV template** for the headers and one example row. Use one currency per new CSV and one row per date, channel and campaign. Enter the date as `YYYY-MM-DD` and amounts in the currency's major units. Use sales after discounts and merchandise refunds, excluding taxes and shipping income. Costs cover product, fulfillment, payment fees and other variable costs. Leave unknown spend or costs blank and enter `0` for a confirmed zero. If a file has errors, the preview lists the affected rows and columns.
 
@@ -71,6 +73,7 @@ The `workspace_cost_settings` table stores one profile for each workspace that e
 | `pnpm --filter @repo/database studio` | Inspect database records with Prisma Studio |
 | `pnpm lint` | Run Biome lint |
 | `pnpm --filter @repo/web test:campaign-report` | Check CSV import, campaign calculations and export |
+| `pnpm --filter @repo/web test:connections` | Check OAuth state, encryption, adapter normalization and campaign matching |
 | `pnpm --filter @repo/web type-check` | Type-check the web workspace |
 | `pnpm build` | Run the workspace production build |
 | `pnpm --filter @repo/web e2e:ci` | Install Playwright browsers and run the existing browser suite |

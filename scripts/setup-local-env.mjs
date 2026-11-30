@@ -68,6 +68,8 @@ function prepare() {
 		POSTGRES_PASSWORD: password,
 		DATABASE_URL: databaseUrl,
 		BETTER_AUTH_SECRET: values.BETTER_AUTH_SECRET || randomBytes(32).toString("hex"),
+		CONNECTIONS_ENCRYPTION_KEY: values.CONNECTIONS_ENCRYPTION_KEY || randomBytes(32).toString("base64"),
+		CRON_SECRET: values.CRON_SECRET || randomBytes(32).toString("base64"),
 	};
 	let changed = !existing;
 	for (const [key, value] of Object.entries(defaults)) {

@@ -115,15 +115,16 @@
 	"name": "@repo/web",
 	"private": true,
 	"scripts": {
-		"build": "next build --webpack",
-		"dev": "next dev --webpack",
+		"build": "node ../../scripts/generate-connection-registry.mjs && next build --webpack",
+		"dev": "node ../../scripts/generate-connection-registry.mjs && next dev --webpack",
 		"e2e": "pnpm exec playwright test --ui",
 		"e2e:ci": "pnpm exec playwright install && pnpm exec playwright test",
 		"lint": "biome lint .",
 		"shadcn-ui": "pnpm dlx shadcn@latest",
 		"start": "next start",
 		"test:campaign-report": "node --experimental-strip-types --test modules/saas/tracking/lib/campaign-*.test.mjs ../../packages/api/modules/tracking/*.test.mjs ../../packages/api/modules/tracking/attribution/*.test.mjs",
-		"type-check": "next typegen && tsc --noEmit"
+		"type-check": "node ../../scripts/generate-connection-registry.mjs && next typegen && tsc --noEmit",
+		"test:connections": "node --experimental-strip-types --test ../../packages/api/modules/connections/*.test.mjs ../../packages/api/modules/connections/providers/*.test.mjs"
 	},
 	"version": "0.0.0"
 }
