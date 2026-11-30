@@ -525,7 +525,12 @@ export function CampaignReport({
 				/>
 			)}
 			<Card className="space-y-4 p-5 sm:px-6">
-				<h2 className="text-lg font-semibold">Import options</h2>
+				<h2
+					id="report-import-options"
+					className="text-lg font-semibold"
+				>
+					Import options
+				</h2>
 				<Button
 					type="button"
 					variant="outline"

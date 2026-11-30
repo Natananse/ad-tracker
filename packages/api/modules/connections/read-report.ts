@@ -22,6 +22,7 @@ export async function readConnectedReport(
 			days.push({
 				...day,
 				kind: adapter.kind,
+				clickLabel: adapter.clickLabel,
 				campaignId: day.campaignId ?? undefined,
 				sales: Number(day.sales),
 				refunds: Number(day.refunds),
@@ -31,7 +32,12 @@ export async function readConnectedReport(
 			});
 		}
 	}
-	const rows = connectedReport(days);
+	const hasOrderData = connections.some(
+		(connection) =>
+			getAdapter(connection.provider)?.kind === "orders" &&
+			(connection.syncedThrough !== null || connection.days.length > 0),
+	);
+	const rows = connectedReport(days, hasOrderData);
 	return {
 		rows,
 		attributionSource: null,

@@ -1,435 +1,291 @@
-"use client";
+import {
+	connectionStatusLabel,
+	providerName,
+} from "@saas/tracking/lib/connection-labels";
+import { Button } from "@ui/components/button";
+import {
+	ArrowRightIcon,
+	Building2Icon,
+	CalendarDaysIcon,
+	ChartNoAxesCombinedIcon,
+	FolderIcon,
+	PlugIcon,
+} from "lucide-react";
+import Form from "next/form";
+import Link from "next/link";
+import { getLocale } from "next-intl/server";
+import { type DashboardPeriod, dashboardPeriod } from "../lib/metrics";
+import { type DashboardData, getDashboardData } from "../lib/server";
+import { DashboardPerformance } from "./DashboardPerformance";
 
-import { useTheme } from "next-themes";
-import { ResponsiveBar } from "@nivo/bar";
-import { ResponsiveLine } from "@nivo/line";
-import { ResponsivePie } from "@nivo/pie";
-import { ResponsiveHeatMap } from "@nivo/heatmap";
-import { Card } from "@ui/components/card";
-import { useEffect, useState } from "react";
+const periods: Record<DashboardPeriod, string> = {
+	all: "All time",
+	"7d": "Last 7 days",
+	"14d": "Last 14 days",
+	"30d": "Last 30 days",
+	"90d": "Last 90 days",
+};
 
-const revenueData = [
-	{ month: "Jan", revenue: 4000, users: 2400, subscriptions: 1200 },
-	{ month: "Feb", revenue: 3000, users: 1398, subscriptions: 1100 },
-	{ month: "Mar", revenue: 2000, users: 9800, subscriptions: 1500 },
-	{ month: "Apr", revenue: 2780, users: 3908, subscriptions: 1300 },
-	{ month: "May", revenue: 1890, users: 4800, subscriptions: 1600 },
-	{ month: "Jun", revenue: 2390, users: 3800, subscriptions: 1400 },
-];
+function AccountStatus({
+	accounts,
+	reportPath,
+	locale,
+	canEdit,
+}: Pick<DashboardData, "accounts" | "canEdit"> & {
+	reportPath: string;
+	locale: string;
+}) {
+	const format = new Intl.DateTimeFormat(locale, {
+		dateStyle: "medium",
+		timeStyle: "short",
+		timeZone: "UTC",
+	});
+	return (
+		<section
+			className="rounded-2xl border bg-card p-5 sm:p-6"
+			aria-labelledby="dashboard-accounts"
+		>
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<h2
+					id="dashboard-accounts"
+					className="flex items-center gap-2 text-lg font-semibold tracking-tight"
+				>
+					<PlugIcon
+						className="size-5 text-teal-700 dark:text-teal-300"
+						aria-hidden="true"
+					/>
+					Connected accounts
+				</h2>
+				<Link
+					href={`${reportPath}#report-connections-title`}
+					className="text-sm font-medium text-primary hover:underline"
+				>
+					{canEdit ? "Manage connections" : "View connections"}
+				</Link>
+			</div>
+			{accounts.length ? (
+				<ul className="mt-3 divide-y">
+					{accounts.map((account) => (
+						<li
+							key={account.id}
+							className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3 last:pb-0"
+						>
+							<div className="min-w-0">
+								<p className="break-words font-medium">
+									{account.accountName}
+								</p>
+								<p className="text-xs text-muted-foreground">
+									{providerName(account.provider)}
+								</p>
+							</div>
+							<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+								{account.lastSyncedAt && (
+									<p className="text-xs text-muted-foreground">
+										Last synced{" "}
+										<time dateTime={account.lastSyncedAt}>
+											{format.format(
+												new Date(account.lastSyncedAt),
+											)}{" "}
+											UTC
+										</time>
+									</p>
+								)}
+								<span
+									className={`rounded-full px-2.5 py-1 text-xs font-medium ${account.status === "active" ? "bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300" : "bg-muted text-foreground"}`}
+								>
+									{connectionStatusLabel(account.status)}
+								</span>
+							</div>
+						</li>
+					))}
+				</ul>
+			) : (
+				<p className="mt-2 text-sm text-muted-foreground">
+					This workspace is using a saved import.
+				</p>
+			)}
+		</section>
+	);
+}
 
-const lineData = [
-	{
-		id: "Active Users",
-		data: [
-			{ x: "Jan", y: 100 },
-			{ x: "Feb", y: 150 },
-			{ x: "Mar", y: 200 },
-			{ x: "Apr", y: 250 },
-			{ x: "May", y: 300 },
-			{ x: "Jun", y: 350 },
-		],
-	},
-	{
-		id: "New Users",
-		data: [
-			{ x: "Jan", y: 50 },
-			{ x: "Feb", y: 75 },
-			{ x: "Mar", y: 100 },
-			{ x: "Apr", y: 125 },
-			{ x: "May", y: 150 },
-			{ x: "Jun", y: 175 },
-		],
-	},
-];
-
-const pieData = [
-	{ id: "Free Plan", label: "Free Plan", value: 35 },
-	{ id: "Pro Plan", label: "Pro Plan", value: 45 },
-	{ id: "Enterprise", label: "Enterprise", value: 20 },
-];
-
-const heatmapData = [
-	{
-		id: "Mon",
-		data: [
-			{ x: "Morning", y: 85 },
-			{ x: "Afternoon", y: 92 },
-			{ x: "Evening", y: 78 },
-		],
-	},
-	{
-		id: "Tue",
-		data: [
-			{ x: "Morning", y: 88 },
-			{ x: "Afternoon", y: 95 },
-			{ x: "Evening", y: 81 },
-		],
-	},
-	{
-		id: "Wed",
-		data: [
-			{ x: "Morning", y: 90 },
-			{ x: "Afternoon", y: 98 },
-			{ x: "Evening", y: 84 },
-		],
-	},
-	{
-		id: "Thu",
-		data: [
-			{ x: "Morning", y: 87 },
-			{ x: "Afternoon", y: 93 },
-			{ x: "Evening", y: 79 },
-		],
-	},
-	{
-		id: "Fri",
-		data: [
-			{ x: "Morning", y: 92 },
-			{ x: "Afternoon", y: 99 },
-			{ x: "Evening", y: 88 },
-		],
-	},
-	{
-		id: "Sat",
-		data: [
-			{ x: "Morning", y: 75 },
-			{ x: "Afternoon", y: 82 },
-			{ x: "Evening", y: 70 },
-		],
-	},
-	{
-		id: "Sun",
-		data: [
-			{ x: "Morning", y: 72 },
-			{ x: "Afternoon", y: 78 },
-			{ x: "Evening", y: 65 },
-		],
-	},
-];
-
-export function Dashboard() {
-	const { theme } = useTheme();
-	const [mounted, setMounted] = useState(false);
-
-	useEffect(() => {
-		setMounted(true);
-	}, []);
-
-	const isDark = theme === "dark";
-	const textColor = isDark ? "#e5e7eb" : "#1f2937";
-	const gridColor = isDark ? "#374151" : "#e5e7eb";
-	const axisColor = isDark ? "#9ca3af" : "#6b7280";
-
-	const chartTheme = {
-		background: "transparent",
-		text: {
-			fontSize: 12,
-			fill: textColor,
-			outlineWidth: 0,
-			outlineColor: "transparent",
-		},
-		axis: {
-			domain: { line: { stroke: gridColor, strokeWidth: 1 } },
-			legend: { text: { fontSize: 12, fill: textColor } },
-			ticks: {
-				line: { stroke: gridColor, strokeWidth: 1 },
-				text: { fontSize: 11, fill: axisColor },
-			},
-		},
-		grid: { line: { stroke: gridColor, strokeWidth: 0.5 } },
-		legends: { text: { fontSize: 12, fill: textColor } },
-		tooltip: {
-			container: {
-				background: isDark ? "#1f2937" : "#ffffff",
-				color: textColor,
-				fontSize: 12,
-				borderRadius: "4px",
-				boxShadow: "0 3px 9px rgba(0, 0, 0, 0.5)",
-			},
-		},
-	};
-
-	if (!mounted) {
-		return null;
-	}
+export async function Dashboard({
+	organizationId,
+	organizationSlug,
+	organizationName,
+	period: requestedPeriod,
+	currency,
+}: {
+	organizationId?: string;
+	organizationSlug?: string;
+	organizationName?: string;
+	period?: string;
+	currency?: string;
+}) {
+	const period = dashboardPeriod(requestedPeriod);
+	const [data, locale] = await Promise.all([
+		getDashboardData(organizationId, period),
+		getLocale(),
+	]);
+	const selected =
+		data.currencies.find((item) => item.currency === currency) ??
+		data.currencies[0];
+	const path = organizationSlug
+		? `/app/${encodeURIComponent(organizationSlug)}`
+		: "/app";
+	const reportPath = `${path}/reports/campaigns`;
+	const connected = data.source === "connected";
+	const WorkspaceIcon = organizationId ? Building2Icon : FolderIcon;
 
 	return (
-		<div className="space-y-6">
-			<div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-				<Card className="p-6 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 border-blue-200 dark:border-blue-800">
-					<div className="text-sm font-semibold text-blue-600 dark:text-blue-400">
-						Total Users
-					</div>
-					<div className="text-4xl font-bold mt-3 text-blue-900 dark:text-blue-100">
-						12,543
-					</div>
-					<div className="text-xs text-blue-600 dark:text-blue-400 mt-2 font-medium">
-						↑ 12% from last month
-					</div>
-				</Card>
-				<Card className="p-6 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 border-green-200 dark:border-green-800">
-					<div className="text-sm font-semibold text-green-600 dark:text-green-400">
-						Total Revenue
-					</div>
-					<div className="text-4xl font-bold mt-3 text-green-900 dark:text-green-100">
-						$45,231
-					</div>
-					<div className="text-xs text-green-600 dark:text-green-400 mt-2 font-medium">
-						↑ 8% from last month
-					</div>
-				</Card>
-				<Card className="p-6 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 border-purple-200 dark:border-purple-800">
-					<div className="text-sm font-semibold text-purple-600 dark:text-purple-400">
-						Active Subscriptions
-					</div>
-					<div className="text-4xl font-bold mt-3 text-purple-900 dark:text-purple-100">
-						1,234
-					</div>
-					<div className="text-xs text-purple-600 dark:text-purple-400 mt-2 font-medium">
-						↑ 5% from last month
-					</div>
-				</Card>
-				<Card className="p-6 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950 dark:to-orange-900 border-orange-200 dark:border-orange-800">
-					<div className="text-sm font-semibold text-orange-600 dark:text-orange-400">
-						Conversion Rate
-					</div>
-					<div className="text-4xl font-bold mt-3 text-orange-900 dark:text-orange-100">
-						3.24%
-					</div>
-					<div className="text-xs text-red-600 dark:text-red-400 mt-2 font-medium">
-						↓ 0.5% from last month
-					</div>
-				</Card>
-			</div>
-
-			<div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-				<Card className="p-6 lg:col-span-2">
-					<h3 className="text-lg font-bold mb-4 text-foreground">
-						Revenue Trend
-					</h3>
-					<div style={{ height: 350 }}>
-						<ResponsiveBar
-							data={revenueData}
-							keys={["revenue", "users", "subscriptions"]}
-							indexBy="month"
-							margin={{
-								top: 20,
-								right: 130,
-								bottom: 50,
-								left: 70,
-							}}
-							padding={0.4}
-							valueScale={{ type: "linear" }}
-							indexScale={{ type: "band", round: true }}
-							colors={{ scheme: "spectral" }}
-							borderColor={{
-								from: "color",
-								modifiers: [["darker", 1.6]],
-							}}
-							axisTop={null}
-							axisRight={null}
-							axisBottom={{
-								tickSize: 5,
-								tickPadding: 5,
-								tickRotation: 0,
-								legend: "Month",
-								legendPosition: "middle",
-								legendOffset: 40,
-							}}
-							axisLeft={{
-								tickSize: 5,
-								tickPadding: 5,
-								tickRotation: 0,
-								legend: "Amount ($)",
-								legendPosition: "middle",
-								legendOffset: -50,
-							}}
-							legends={[
-								{
-									dataFrom: "keys",
-									anchor: "bottom-right",
-									direction: "column",
-									justify: false,
-									translateX: 120,
-									translateY: 0,
-									itemsSpacing: 8,
-									itemWidth: 100,
-									itemHeight: 20,
-									itemDirection: "left-to-right",
-									symbolSize: 20,
-									symbolShape: "square",
-								},
-							]}
-							theme={chartTheme}
-							animate={true}
-							motionConfig="molasses"
+		<div className="min-w-0 space-y-6 sm:space-y-8">
+			<header className="flex flex-wrap items-end justify-between gap-4">
+				<div className="min-w-0">
+					<p className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
+						<WorkspaceIcon
+							aria-hidden="true"
+							className="size-4 shrink-0"
 						/>
-					</div>
-				</Card>
-
-				<Card className="p-6">
-					<h3 className="text-lg font-bold mb-4 text-foreground">
-						Plan Distribution
-					</h3>
-					<div style={{ height: 350 }}>
-						<ResponsivePie
-							data={pieData}
-							margin={{
-								top: 40,
-								right: 80,
-								bottom: 40,
-								left: 80,
-							}}
-							innerRadius={0.5}
-							padAngle={0.7}
-							cornerRadius={3}
-							colors={{ scheme: "set2" }}
-							borderWidth={2}
-							borderColor={{
-								from: "color",
-								modifiers: [["darker", 0.2]],
-							}}
-							arcLabelsTextColor={textColor}
-							theme={chartTheme}
-							animate={true}
-							motionConfig="molasses"
-							legends={[
-								{
-									anchor: "bottom",
-									direction: "row",
-									justify: false,
-									translateX: 0,
-									translateY: 56,
-									itemsSpacing: 8,
-									itemWidth: 100,
-									itemHeight: 18,
-									itemTextColor: textColor,
-									itemDirection: "left-to-right",
-									symbolSize: 18,
-									symbolShape: "circle",
-								},
-							]}
-						/>
-					</div>
-				</Card>
-			</div>
-
-			<Card className="p-6">
-				<h3 className="text-lg font-bold mb-4 text-foreground">
-					User Growth Analytics
-				</h3>
-				<div style={{ height: 350 }}>
-					<ResponsiveLine
-						data={lineData}
-						margin={{ top: 20, right: 110, bottom: 50, left: 70 }}
-						xScale={{ type: "point" }}
-						yScale={{
-							type: "linear",
-							min: "auto",
-							max: "auto",
-							stacked: false,
-							reverse: false,
-						}}
-						yFormat=" >-.0f"
-						curve="catmullRom"
-						axisTop={null}
-						axisRight={null}
-						axisBottom={{
-							tickSize: 5,
-							tickPadding: 5,
-							tickRotation: 0,
-							legend: "Month",
-							legendOffset: 40,
-							legendPosition: "middle",
-						}}
-						axisLeft={{
-							tickSize: 5,
-							tickPadding: 5,
-							tickRotation: 0,
-							legend: "Users",
-							legendOffset: -50,
-							legendPosition: "middle",
-						}}
-						pointSize={10}
-						pointColor={{ theme: "background" }}
-						pointBorderWidth={3}
-						pointBorderColor={{ from: "serieColor" }}
-						pointLabelYOffset={-12}
-						useMesh={true}
-						enableArea={true}
-						areaOpacity={0.15}
-						theme={chartTheme}
-						legends={[
-							{
-								anchor: "bottom-right",
-								direction: "column",
-								justify: false,
-								translateX: 100,
-								translateY: 0,
-								itemsSpacing: 8,
-								itemDirection: "left-to-right",
-								itemWidth: 80,
-								itemHeight: 20,
-								symbolSize: 12,
-								symbolShape: "circle",
-							},
-						]}
-						animate={true}
-						motionConfig="molasses"
-					/>
+						<span className="break-words">
+							{organizationName ?? "Personal workspace"}
+						</span>
+					</p>
+					<h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+						Dashboard
+					</h1>
 				</div>
-			</Card>
-
-			<Card className="p-6">
-				<h3 className="text-lg font-bold mb-4 text-foreground">
-					Engagement Heatmap
-				</h3>
-				<div style={{ height: 300 }}>
-					<ResponsiveHeatMap
-						data={heatmapData}
-						margin={{ top: 20, right: 90, bottom: 60, left: 90 }}
-						valueFormat=">-.2s"
-						axisTop={{
-							tickSize: 5,
-							tickPadding: 5,
-							tickRotation: -90,
-							legend: "",
-							legendOffset: 46,
-						}}
-						axisLeft={{
-							tickSize: 5,
-							tickPadding: 5,
-							tickRotation: 0,
-							legend: "Day",
-							legendPosition: "middle",
-							legendOffset: -70,
-						}}
-						colors={{ type: "sequential", scheme: "blues" }}
-						emptyColor={gridColor}
-						theme={chartTheme}
-						legends={[
-							{
-								anchor: "bottom",
-								translateX: 0,
-								translateY: 30,
-								length: 400,
-								thickness: 8,
-								direction: "row",
-								tickPosition: "after",
-								tickSize: 3,
-								tickSpacing: 4,
-								tickOverlap: false,
-								tickFormat: ">-.2s",
-								title: "Activity Level →",
-								titleAlign: "start",
-								titleOffset: 4,
-							},
-						]}
-						animate={true}
-						motionConfig="molasses"
+				{selected && (
+					<Form
+						key={`${period}/${selected.currency}`}
+						action={path}
+						scroll={false}
+						className="flex flex-wrap items-center gap-2"
+						aria-label="Dashboard filters"
+					>
+						<label className="flex h-9 items-center gap-2 rounded-lg border bg-card px-3">
+							<CalendarDaysIcon
+								aria-hidden="true"
+								className="size-4 text-muted-foreground"
+							/>
+							<span className="sr-only">Date range</span>
+							<select
+								name="period"
+								defaultValue={period}
+								className="bg-card text-sm"
+							>
+								{Object.entries(periods).map(([key, label]) => (
+									<option key={key} value={key}>
+										{label}
+									</option>
+								))}
+							</select>
+						</label>
+						<label className="flex h-9 items-center rounded-lg border bg-card px-2.5">
+							<span className="sr-only">Currency</span>
+							<select
+								name="currency"
+								defaultValue={selected.currency}
+								className="bg-card text-sm"
+							>
+								{data.currencies.map((item) => (
+									<option key={item.currency}>
+										{item.currency}
+									</option>
+								))}
+							</select>
+						</label>
+						<Button type="submit" variant="outline">
+							Apply
+						</Button>
+					</Form>
+				)}
+			</header>
+			{selected?.campaigns.length ? (
+				<DashboardPerformance
+					metrics={selected}
+					hasOrderData={data.hasOrderData}
+					hasSpendData={data.hasSpendData}
+					source={data.source}
+					locale={locale}
+					reportPath={reportPath}
+				/>
+			) : (
+				<section className="rounded-2xl border bg-linear-to-br from-indigo-50 via-card to-card p-6 dark:from-indigo-950/40 sm:p-8">
+					<ChartNoAxesCombinedIcon
+						aria-hidden="true"
+						className="mb-5 size-8 text-indigo-600 dark:text-indigo-300"
 					/>
-				</div>
-			</Card>
+					<h2 className="text-2xl font-semibold tracking-tight">
+						{selected
+							? "No activity in this period"
+							: connected
+								? "No synced campaign activity yet"
+								: "Add your first campaign report"}
+					</h2>
+					<p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+						{selected
+							? `Choose a longer date range to see campaign activity in ${selected.currency}.`
+							: connected
+								? "Check the sync status of your accounts in Connections. Your totals will appear here once campaign data is available."
+								: data.canEdit
+									? "Connect Shopify for sales and refunds. Add an ad account for campaign spend. You can also start with a saved CSV or JSON import."
+									: "An owner or admin can connect accounts or save a report for this workspace."}
+					</p>
+					<div className="mt-5 flex flex-wrap gap-2">
+						{selected ? (
+							<Button asChild variant="primary">
+								<Link
+									href={{
+										pathname: path,
+										query: {
+											currency: selected.currency,
+											period: "all",
+										},
+									}}
+								>
+									View all time
+								</Link>
+							</Button>
+						) : (
+							<Button asChild variant="primary">
+								<Link
+									href={`${reportPath}#report-connections-title`}
+								>
+									{connected || !data.canEdit
+										? "View connections"
+										: "Connect accounts"}
+								</Link>
+							</Button>
+						)}
+						{!selected && !connected && data.canEdit ? (
+							<Button asChild variant="outline">
+								<Link
+									href={`${reportPath}#report-import-options`}
+								>
+									Import a report
+								</Link>
+							</Button>
+						) : (
+							<Button asChild variant="outline">
+								<Link href={reportPath}>
+									Open campaign report{" "}
+									<ArrowRightIcon
+										className="ml-1.5 size-4"
+										aria-hidden="true"
+									/>
+								</Link>
+							</Button>
+						)}
+					</div>
+				</section>
+			)}
+			{(selected || connected) && (
+				<AccountStatus
+					accounts={data.accounts}
+					canEdit={data.canEdit}
+					reportPath={reportPath}
+					locale={locale}
+				/>
+			)}
 		</div>
 	);
 }

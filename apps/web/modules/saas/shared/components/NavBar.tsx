@@ -15,6 +15,7 @@ import { cn } from "@ui/lib";
 import {
 	BotMessageSquareIcon,
 	ChartColumnIcon,
+	LayoutDashboardIcon,
 	MenuIcon,
 	PanelLeftCloseIcon,
 	PanelLeftOpenIcon,
@@ -39,10 +40,13 @@ export function NavBar({
 	const { user } = useSession();
 	const rail = config.ui.saas.useSidebarLayout;
 	const compact = rail && collapsed;
-	const base = organizationSlug ? `/app/${organizationSlug}` : "/app";
+	const base = organizationSlug
+		? `/app/${encodeURIComponent(organizationSlug)}`
+		: "/app";
 	const report = `${base}/reports/campaigns`;
 
 	const items = [
+		{ href: base, label: t("dashboard"), icon: LayoutDashboardIcon },
 		{ href: report, label: t("campaignReport"), icon: ChartColumnIcon },
 		{
 			href: `${base}/chatbot`,
@@ -70,7 +74,7 @@ export function NavBar({
 	const toggleLabel = t(compact ? "expandSidebar" : "collapseSidebar");
 	const ToggleIcon = compact ? PanelLeftOpenIcon : PanelLeftCloseIcon;
 	const isActive = (href: string) =>
-		pathname === href || pathname.startsWith(`${href}/`);
+		pathname === href || (href !== base && pathname.startsWith(`${href}/`));
 
 	return (
 		<nav
@@ -90,7 +94,7 @@ export function NavBar({
 				)}
 			>
 				<Link
-					href={report}
+					href={base}
 					aria-label={config.appName}
 					className={cn(
 						"flex shrink-0 items-center rounded-md focus-visible:outline-2 focus-visible:outline-ring",
@@ -123,11 +127,13 @@ export function NavBar({
 						rail && "md:order-none md:mt-3 md:flex-col",
 					)}
 				>
-					{items.map(({ href, label, icon: Icon }, index) => (
+					{items.map(({ href, label, icon: Icon }) => (
 						<li
 							key={href}
 							className={cn(
-								rail && index === 1 && "mt-3 border-t pt-3",
+								rail &&
+									href === `${base}/chatbot` &&
+									"mt-3 border-t pt-3",
 							)}
 						>
 							<Link

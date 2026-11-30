@@ -428,3 +428,102 @@ test("export identifies the exact campaign and channel selection and leaves unkn
 		"",
 	);
 });
+
+test("connected report exports filtered provider IDs and labeled ad clicks; unmeasured and zero remain distinct", () => {
+	const base = {
+		date: "2026-11-03",
+		currency: "USD",
+		channel: "TikTok Ads",
+		campaign: "Launch",
+		sales: 100,
+		refunds: 0,
+		spend: 20,
+		costs: 10,
+		platformCampaignId: '=ID("2,9")',
+	};
+	const metric = '@clicks, "destination"';
+	const daily = (date, count) => ({
+		...base,
+		date,
+		adClicks: { label: metric, count },
+	});
+	const rows = [
+		daily("2026-11-01", 100),
+		daily("2026-11-02", 8),
+		daily("2026-11-03", 6),
+		{
+			...daily("2026-11-03", 0),
+			campaign: "Zero",
+			platformCampaignId: "9007199254740993999",
+		},
+		{ ...base, campaign: "Unmeasured", platformCampaignId: undefined },
+		{ ...daily("2026-11-02", 200), currency: "EUR" },
+	];
+	const selected = { ...filter, start: "2026-11-02", end: "2026-11-03" };
+	const summaries = buildCampaignReport(rows, selected);
+	const [heading, launch, unmeasured, zero] = makeReportCsv(
+		summaries,
+		selected,
+	)
+		.trimEnd()
+		.split("\r\n");
+	assert.ok(
+		heading.endsWith(
+			",platform_campaign_id,reported_ad_clicks,click_metric_label",
+		),
+	);
+	assert.ok(
+		launch.endsWith(`,"'=ID(""2,9"")",14,"'@clicks, ""destination"""`),
+	);
+	assert.ok(unmeasured.endsWith(",,,"));
+	assert.ok(
+		zero.endsWith(`,"9007199254740993999",0,"'@clicks, ""destination"""`),
+	);
+});
+
+test("unrepresentable or differently defined click totals stay unavailable through subsequent days", () => {
+	const base = {
+		date: "2026-11-01",
+		currency: "USD",
+		channel: "Meta Ads",
+		campaign: "Launch",
+		sales: 0,
+		refunds: 0,
+		spend: 100,
+		costs: 0,
+		platformCampaignId: "123",
+	};
+	for (const counts of [
+		[
+			["Link clicks", Number.MAX_SAFE_INTEGER],
+			["Link clicks", 1],
+			["Link clicks", 7],
+		],
+		[
+			["Link clicks", 10],
+			["All clicks", 2],
+			["Link clicks", 7],
+		],
+	]) {
+		const days = counts.map(([label, count], i) => ({
+			...base,
+			date: `2026-11-0${i + 1}`,
+			adClicks: { label, count },
+		}));
+		const summaries = buildCampaignReport(days, filter);
+		assert.equal(summaries[0].adClicks, null);
+		assert.equal(summaries[0].spend, 300);
+		assert.ok(
+			makeReportCsv(summaries, filter).trimEnd().endsWith(',"123",,'),
+		);
+	}
+});
+
+test("legacy import exports keep their original columns", () => {
+	const rows = parseCampaignCsv(SAMPLE_CSV);
+	const contents = makeReportCsv(buildCampaignReport(rows, filter), filter);
+	assert.equal(
+		contents.split("\r\n")[0],
+		"channel,campaign,currency,filter_start,filter_end,first_date,last_date,reported_days,sales,refunds,net_revenue,spend,costs,roas,contribution_after_ads,spend_complete,costs_complete,generated_at_utc,filter_channel,filter_campaign,break_even_roas,cost_source",
+	);
+});

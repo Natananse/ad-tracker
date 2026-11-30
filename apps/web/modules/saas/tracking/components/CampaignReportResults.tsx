@@ -197,6 +197,7 @@ export function ReportResults({
 		maximumFractionDigits: 2,
 	});
 	const overview = campaignOverview(summaries);
+	const showClicks = summaries.some((summary) => summary.adClicks);
 	const overviewCostSource = combinedCostSource(summaries);
 	const { best, worst } = campaignExtremes(summaries);
 	const days = useMemo(
@@ -589,6 +590,9 @@ export function ReportResults({
 										"Refunds",
 										"Net revenue",
 										"Ad spend",
+										...(showClicks
+											? ["Reported ad clicks"]
+											: []),
 										"ROAS",
 										"Break-even ROAS",
 										"Variable costs",
@@ -632,6 +636,14 @@ export function ReportResults({
 														? "day"
 														: "days"}
 												</span>
+												{summary.platformCampaignId && (
+													<span className="block text-xs font-normal text-muted-foreground">
+														Campaign ID{" "}
+														{
+															summary.platformCampaignId
+														}
+													</span>
+												)}
 											</th>
 											<TableCell className="text-right">
 												{money(summary.sales)}
@@ -645,6 +657,26 @@ export function ReportResults({
 											<TableCell className="text-right">
 												{money(summary.spend)}
 											</TableCell>
+											{showClicks && (
+												<TableCell className="text-right">
+													{summary.adClicks ? (
+														<>
+															{summary.adClicks.count.toLocaleString(
+																locale,
+															)}
+															<span className="block text-xs text-muted-foreground">
+																{
+																	summary
+																		.adClicks
+																		.label
+																}
+															</span>
+														</>
+													) : (
+														"Unmeasured"
+													)}
+												</TableCell>
+											)}
 											<TableCell className="text-right">
 												{summary.roas === null
 													? "N/A"

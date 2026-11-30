@@ -6,19 +6,26 @@ import { type CampaignSummary, formatMoney } from "../lib/campaign-report";
 import { CostSourceLabel } from "./CostSourceLabel";
 import { type ChartMetric, chartMetrics } from "./campaign-chart-metrics";
 
-const campaignsPerPage = 6;
+type ComparisonRow = Pick<
+	CampaignSummary,
+	"channel" | "campaign" | "spend" | "contribution" | "costSource"
+> & { netRevenue: number | null };
 
 export function CampaignComparison({
 	summaries,
 	currency,
 	locale,
+	campaignsPerPage = 6,
+	initialRankBy = "netRevenue",
 }: {
-	summaries: CampaignSummary[];
+	summaries: ComparisonRow[];
+	campaignsPerPage?: number;
+	initialRankBy?: ChartMetric;
 	currency: string;
 	locale: string;
 }) {
 	const titleId = useId();
-	const [rankBy, setRankBy] = useState<ChartMetric>("netRevenue");
+	const [rankBy, setRankBy] = useState<ChartMetric>(initialRankBy);
 	const [page, setPage] = useState(0);
 	const ranked = useMemo(
 		() =>

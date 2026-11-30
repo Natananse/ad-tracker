@@ -1,14 +1,12 @@
 import { ORPCError } from "@orpc/server";
 import {
 	db,
-	readCampaignReport,
 	readWorkspaceCostSettings,
 	replaceCampaignReport,
 	writeWorkspaceCostSettings,
 } from "@repo/database";
 import { z } from "zod";
 import { protectedProcedure } from "../../orpc/procedures";
-import { readConnectedReport } from "../connections/read-report";
 import { attributeOrders } from "./attribution/attribute-orders";
 import {
 	AttributionInputError,
@@ -17,8 +15,8 @@ import {
 import { type AttributionInput, attributionInput } from "./attribution/model";
 import { campaignRows } from "./campaign-rows";
 import { workspaceCostDefaults } from "./cost-settings";
+import { readWorkspaceReport, resolveWorkspaceReport } from "./read-report";
 import { workspaceAccess } from "./workspace-access";
-import { applyWorkspaceCosts } from "./workspace-costs";
 
 const reportScope = z.strictObject({
 	organizationId: z.string().min(1).max(200).optional(),
@@ -40,7 +38,7 @@ const getReport = protectedProcedure
 		}),
 	)
 	.handler(async ({ input, context }) => {
-		const saved = await db.$transaction(
+		const { saved, canEdit } = await db.$transaction(
 			async (tx) => {
 				const { scope, canEdit } = await workspaceAccess(
 					tx,
@@ -48,32 +46,16 @@ const getReport = protectedProcedure
 					input.organizationId,
 					false,
 				);
-				const report =
-					input.source === "connected"
-						? await readConnectedReport(tx, scope)
-						: await readCampaignReport(tx, scope);
-				const costSettings = await readWorkspaceCostSettings(tx, scope);
-				return { ...report, costSettings, canEdit };
+				const saved = await readWorkspaceReport(
+					tx,
+					scope,
+					input.source,
+				);
+				return { saved, canEdit };
 			},
 			{ isolationLevel: "RepeatableRead", timeout: 30_000 },
 		);
-		const source =
-			saved.attributionSource === null
-				? null
-				: attributionInput.parse(saved.attributionSource);
-		const attribution = source === null ? null : computeAttribution(source);
-		return {
-			...saved,
-			rows: applyWorkspaceCosts(
-				saved.rows,
-				saved.costSettings,
-				source && attribution
-					? { source, result: attribution }
-					: undefined,
-			),
-			attributionSource: source,
-			attribution,
-		};
+		return { ...resolveWorkspaceReport(saved), canEdit };
 	});
 
 const saveReport = protectedProcedure

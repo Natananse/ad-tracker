@@ -122,7 +122,7 @@
 		"lint": "biome lint .",
 		"shadcn-ui": "pnpm dlx shadcn@latest",
 		"start": "next start",
-		"test:campaign-report": "node --experimental-strip-types --test modules/saas/tracking/lib/campaign-*.test.mjs ../../packages/api/modules/tracking/*.test.mjs ../../packages/api/modules/tracking/attribution/*.test.mjs",
+		"test:campaign-report": "node --experimental-strip-types --test modules/saas/dashboard/lib/*.test.mjs modules/saas/tracking/lib/campaign-*.test.mjs ../../packages/api/modules/tracking/*.test.mjs ../../packages/api/modules/tracking/attribution/*.test.mjs",
 		"type-check": "node ../../scripts/generate-connection-registry.mjs && next typegen && tsc --noEmit",
 		"test:connections": "node --experimental-strip-types --test ../../packages/api/modules/connections/*.test.mjs ../../packages/api/modules/connections/providers/*.test.mjs"
 	},

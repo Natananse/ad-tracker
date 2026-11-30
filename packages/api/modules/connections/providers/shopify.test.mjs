@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
+import { connectedReport } from "../report.ts";
+import { createTrackingLink } from "../social-campaign.ts";
 import {
 	normalizeShopDomain,
 	shopify,
@@ -319,4 +321,114 @@ test("catalog currency changes preserve historical revenue and leave costs unkno
 	assert.equal(sale.currency, "USD");
 	assert.equal(sale.sales, 13200);
 	assert.equal(sale.costs, null);
+});
+
+test("Shopify's captured visit separates organic orders from same-name LinkedIn ads and untagged sales", async (t) => {
+	const link = createTrackingLink(
+		"https://shop.example/products/new?variant=42&utm_id=701#reviews",
+		"linkedin",
+		"December launch",
+	);
+	const visits = [
+		{ landingPage: link, utmParameters: null },
+		{
+			landingPage: null,
+			utmParameters: {
+				source: "linkedin",
+				medium: "paid_social",
+				campaign: "december-launch",
+			},
+		},
+		{
+			landingPage: "https://shop.example/products/new",
+			utmParameters: null,
+		},
+		{
+			landingPage: null,
+			utmParameters: {
+				source: "linkedin",
+				medium: "organic_social",
+				campaign: "701",
+			},
+		},
+	];
+	t.mock.method(globalThis, "fetch", async (_, init) => {
+		assert.match(
+			JSON.parse(init.body).query,
+			/utmParameters \{ source medium campaign \}/,
+		);
+		return Response.json({
+			data: {
+				orders: page(
+					visits.map((visit, i) => ({
+						...order,
+						id: `gid://shopify/Order/${i}`,
+						taxesIncluded: false,
+						refunds: [],
+						extraCosts: null,
+						lineItems: page([line(1, null, "0")]),
+						customerJourneySummary: {
+							lastVisit: visit,
+							firstVisit: null,
+						},
+					})),
+				),
+			},
+		});
+	});
+	const facts = (await rows()).map((row) => ({ ...row, kind: "orders" }));
+	assert.equal(facts[0].campaignId, undefined);
+	assert.equal(facts[3].campaignId, undefined);
+	const store = connectedReport(facts);
+	assert.equal(
+		store.reduce((n, r) => n + r.orders, 0),
+		4,
+	);
+	assert.ok(
+		store.every((r) => r.spend === null && r.costs === null && !r.adClicks),
+	);
+	const joined = connectedReport([
+		...facts,
+		{
+			...facts[0],
+			kind: "ads",
+			campaignId: "701",
+			channel: "LinkedIn Ads",
+			campaign: "december-launch",
+			costs: 0,
+			orders: 0,
+			sales: 0,
+			spend: 0,
+			clicks: 0,
+			clickLabel: "LinkedIn chargeable clicks",
+		},
+	]);
+	const paid = joined.find((r) => r.channel === "LinkedIn Ads");
+	assert.deepEqual(
+		[
+			paid.orders,
+			paid.sales,
+			paid.spend,
+			paid.platformCampaignId,
+			paid.adClicks,
+		],
+		[1, 13200, 0, "701", { label: "LinkedIn chargeable clicks", count: 0 }],
+	);
+	const organic = joined.filter(
+		(r) => r.channel === "LinkedIn (organic social)",
+	);
+	assert.deepEqual(organic.map((r) => r.campaign).sort(), [
+		"701",
+		"december-launch",
+	]);
+	assert.ok(
+		organic.every(
+			(r) =>
+				r.orders === 1 &&
+				r.spend === null &&
+				!r.platformCampaignId &&
+				!r.adClicks,
+		),
+	);
+	assert.equal(joined.find((r) => r.channel === "Unattributed").orders, 1);
 });

@@ -47,6 +47,13 @@ export interface SourceFact {
 export interface ProviderAdapter {
 	id: string;
 	kind: "orders" | "ads";
+	/** Provider definition of SourceFact.clicks for a paid campaign. */
+	clickLabel?: string;
+	setup?: {
+		requiredEnv: string[];
+		reviewEnv?: string;
+		access: string;
+	};
 	/** Verify before acknowledging a delivery or requesting a sync for the named provider account. */
 	receiveWebhook?(
 		request: Request,
@@ -56,6 +63,8 @@ export interface ProviderAdapter {
 		params: URLSearchParams,
 		ctx: OAuthContext,
 	): Promise<Authorization>;
+	/** Check a selected account when the token exchange only returns account IDs. */
+	verifyAccount?(account: ProviderAccount, tokens: Tokens): Promise<void>;
 	refreshToken(account: ProviderAccount, tokens: Tokens): Promise<Tokens>;
 	fetchData(
 		account: ProviderAccount,
@@ -65,9 +74,9 @@ export interface ProviderAdapter {
 }
 
 export class ConnectorError extends Error {
-	readonly code: "error" | "needs_reconnect";
+	readonly code: "error" | "needs_reconnect" | "setup_required";
 
-	constructor(code: "error" | "needs_reconnect", message: string) {
+	constructor(code: ConnectorError["code"], message: string) {
 		super(message);
 		this.code = code;
 	}

@@ -194,6 +194,11 @@ export function normalizeMetaInsight(record: unknown): SourceFact {
 
 export const meta: ProviderAdapter = {
 	id: "meta",
+	clickLabel: "Meta ad clicks (all)",
+	setup: {
+		requiredEnv: ["META_APP_ID", "META_APP_SECRET", "META_REDIRECT_URI"],
+		access: "External advertisers require Advanced Access to ads_read.",
+	},
 	kind: "ads",
 	getAuthUrl({ state }) {
 		const { appId, redirectUri, version } = config();

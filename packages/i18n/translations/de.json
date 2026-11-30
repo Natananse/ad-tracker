@@ -72,6 +72,7 @@
 	"app": {
 		"menu": {
 			"workspaceNavigation": "Arbeitsbereich-Navigation",
+			"dashboard": "Dashboard",
 			"expandSidebar": "Seitenleiste ausklappen",
 			"collapseSidebar": "Seitenleiste einklappen",
 			"personalWorkspace": "Persönlicher Arbeitsbereich",

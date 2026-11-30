@@ -5,7 +5,6 @@ import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
 import { z } from "zod";
-import { checkEncryptionConfiguration } from "./crypto";
 import {
 	type Actor,
 	claimAuthorization,
@@ -15,7 +14,8 @@ import {
 	saveConnection,
 	startAuthorization,
 } from "./oauth";
-import { getAdapter, listProviders } from "./registry";
+import { getAdapter, listAdapters } from "./registry";
+import { providerSetup } from "./setup";
 import { STATE_TTL_SECONDS, stateMatchesCookie, validNonce } from "./state";
 import { syncConnection } from "./sync";
 import { ConnectorError } from "./types";
@@ -215,6 +215,7 @@ connectionRoutes.get("/", async (c) => {
 						nonce,
 					)
 				: null;
+			const adapters = listAdapters();
 			return {
 				connections: connections.map(
 					({ requestedAt, ...connection }) => ({
@@ -226,7 +227,13 @@ connectionRoutes.get("/", async (c) => {
 					}),
 				),
 				canEdit: workspace.canEdit,
-				providers: listProviders(),
+				providers: adapters.map((adapter) => adapter.id),
+				providerSetup: Object.fromEntries(
+					adapters.map((adapter) => [
+						adapter.id,
+						providerSetup(adapter),
+					]),
+				),
 				shopifyHistoryDays:
 					process.env.SHOPIFY_READ_ALL_ORDERS === "true" ? 90 : 60,
 				pendingAccounts: pending?.grant.accounts ?? [],
@@ -259,11 +266,12 @@ connectionRoutes.get("/:provider/connect", async (c) => {
 		queryOrganization(c),
 		true,
 		async (tx, workspace) => {
-			// Discover an unusable deployment key before asking a merchant to grant access.
-			try {
-				checkEncryptionConfiguration();
-			} catch {
-				return { url: null, path: workspace.reportPath };
+			if (!providerSetup(adapter).available) {
+				return {
+					url: null,
+					path: workspace.reportPath,
+					reason: "setup_required",
+				};
 			}
 			const nonce = await startAuthorization(
 				tx,
@@ -282,12 +290,19 @@ connectionRoutes.get("/:provider/connect", async (c) => {
 				if (!(error instanceof ConnectorError)) {
 					throw error;
 				}
-				return { url: null, path: workspace.reportPath };
+				return {
+					url: null,
+					path: workspace.reportPath,
+					reason:
+						error.code === "setup_required"
+							? "setup_required"
+							: "error",
+				};
 			}
 		},
 	);
 	if (!result.url) {
-		return report(c, result.path, adapter.id, "error");
+		return report(c, result.path, adapter.id, result.reason ?? "error");
 	}
 	await storeNonce(c, `connection-state-${adapter.id}`, result.nonce);
 	return c.redirect(result.url);
@@ -319,7 +334,15 @@ connectionRoutes.get("/:provider/callback", async (c) => {
 				c,
 				path,
 				adapter.id,
-				params.get("error") === "access_denied" ? "denied" : "error",
+				[
+					"unauthorized_scope_error",
+					"invalid_scope",
+					"unauthorized_client",
+				].includes(params.get("error") ?? "")
+					? "setup_required"
+					: params.get("error") === "access_denied"
+						? "denied"
+						: "error",
 			);
 		}
 		const grant = await adapter.handleCallback(params, {
@@ -328,6 +351,9 @@ connectionRoutes.get("/:provider/callback", async (c) => {
 		});
 		if (grant.accounts.length === 0) {
 			return report(c, path, adapter.id, "no_accounts");
+		}
+		if (grant.accounts.length === 1) {
+			await adapter.verifyAccount?.(grant.accounts[0], grant.tokens);
 		}
 		const saved = await inWorkspace(
 			actor,
@@ -362,13 +388,22 @@ connectionRoutes.get("/:provider/callback", async (c) => {
 		trigger(c, saved.id);
 		return report(c, path, adapter.id, "connected");
 	} catch (error) {
-		const result =
-			error instanceof ORPCError && error.code === "FORBIDDEN"
-				? "forbidden"
-				: error instanceof ConnectorError &&
-						error.code === "needs_reconnect"
-					? "denied"
-					: "error";
+		let result = "error";
+		if (
+			error instanceof ConnectorError &&
+			error.code === "setup_required"
+		) {
+			result = "setup_required";
+		}
+		if (
+			error instanceof ConnectorError &&
+			error.code === "needs_reconnect"
+		) {
+			result = "denied";
+		}
+		if (error instanceof ORPCError && error.code === "FORBIDDEN") {
+			result = "forbidden";
+		}
 		return report(c, path, adapter.id, result);
 	}
 });
@@ -381,7 +416,16 @@ connectionRoutes.post("/:provider/select", async (c) => {
 	const { organizationId, accountId } = await json(c, selection);
 	const actor = c.get("actor");
 	const nonce = await getNonce(c, grantCookie);
-	const saved = await inWorkspace(
+	const selectionExpired = () => {
+		deleteCookie(c, grantCookie, cookieOptions());
+		return c.json(
+			{
+				error: "Account selection expired. Connect again to choose an account.",
+			},
+			409,
+		);
+	};
+	const selected = await inWorkspace(
 		actor,
 		organizationId,
 		true,
@@ -401,9 +445,40 @@ connectionRoutes.post("/:provider/select", async (c) => {
 			if (!account) {
 				throw new ORPCError("BAD_REQUEST");
 			}
+			return { id: pending.id, tokens: pending.grant.tokens, account };
+		},
+	);
+	if (!selected) {
+		return selectionExpired();
+	}
+	// Remote verification must finish before saving, without holding a database transaction.
+	try {
+		await adapter.verifyAccount?.(selected.account, selected.tokens);
+	} catch (error) {
+		if (!(error instanceof ConnectorError)) {
+			throw error;
+		}
+		return c.json(
+			{
+				error:
+					error.code === "setup_required"
+						? "Provider setup or platform approval is required for this account."
+						: "Could not verify reporting access to this account. Check access and try again.",
+			},
+			422,
+		);
+	}
+	const saved = await inWorkspace(
+		actor,
+		organizationId,
+		true,
+		async (tx, workspace) => {
 			const claimed = await tx.connectionAuthorization.updateMany({
 				where: {
-					id: pending.id,
+					id: selected.id,
+					userId: actor.userId,
+					workspaceId: workspace.workspaceId,
+					provider: adapter.id,
 					encryptedGrant: { not: null },
 					expiresAt: { gt: new Date() },
 				},
@@ -416,20 +491,15 @@ connectionRoutes.post("/:provider/select", async (c) => {
 				tx,
 				workspace.scope,
 				adapter.id,
-				account,
-				pending.grant.tokens,
+				selected.account,
+				selected.tokens,
 			);
 		},
 	);
-	deleteCookie(c, grantCookie, cookieOptions());
 	if (!saved) {
-		return c.json(
-			{
-				error: "Account selection expired. Connect again to choose an account.",
-			},
-			409,
-		);
+		return selectionExpired();
 	}
+	deleteCookie(c, grantCookie, cookieOptions());
 	trigger(c, saved.id);
 	return c.json({ ok: true });
 });

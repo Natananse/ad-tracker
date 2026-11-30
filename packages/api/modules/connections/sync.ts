@@ -212,7 +212,10 @@ export async function syncConnection(id: string) {
 				leaseUntil: null,
 				lastError: reconnect
 					? "Permission expired or was revoked. Reconnect this account."
-					: "Sync could not finish. Check provider access and retry.",
+					: error instanceof ConnectorError &&
+							error.code === "setup_required"
+						? "Provider setup or reporting approval is required. Check the platform settings."
+						: "Sync could not finish. Check provider access and retry.",
 				nextSyncAt: new Date(Date.now() + 15 * 60_000),
 			},
 		});

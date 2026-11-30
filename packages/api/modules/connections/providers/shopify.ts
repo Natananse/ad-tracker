@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { providerFetch } from "../http.ts";
 import { minorUnits } from "../money.ts";
+import { campaignChannel } from "../social-campaign.ts";
 import {
 	ConnectorError,
 	type ProviderAdapter,
@@ -246,6 +247,7 @@ const visit = z.object({
 	utmParameters: z
 		.object({
 			source: z.string().nullable(),
+			medium: z.string().nullish(),
 			campaign: z.string().nullable(),
 		})
 		.nullable(),
@@ -281,7 +283,7 @@ const refundLine = z.object({
 const pageFields = "pageInfo { hasNextPage endCursor }";
 const moneyFields = "shopMoney { amount currencyCode }";
 const lineFields = `quantity isGiftCard taxLines { priceSet { ${moneyFields} } } variant { inventoryItem { unitCost { amount currencyCode } } }`;
-const visitFields = "landingPage utmParameters { source campaign }";
+const visitFields = "landingPage utmParameters { source medium campaign }";
 const ordersQuery = `query ReportOrders($search:String!, $after:String) {
 	orders(first:8, after:$after, query:$search, sortKey:UPDATED_AT) {
 		${pageFields} nodes {
@@ -342,16 +344,17 @@ function campaignTag(
 		if (!source || !campaign) {
 			continue;
 		}
-		const channel =
-			/^(facebook(?:\.com)?|instagram(?:\.com)?|fb|ig|meta(?: ads)?|messenger|audience_network)$/i.test(
-				source,
-			)
-				? "Meta Ads"
-				: source;
+		const medium =
+			clean(session.utmParameters?.medium) ??
+			clean(parsed?.get("utm_medium"));
+		const { channel, organic } = campaignChannel(source, medium);
+		if (organic && !name) {
+			continue;
+		}
 		return {
 			channel,
 			campaign,
-			...(id ? { campaignId: id } : {}),
+			...(!organic && id ? { campaignId: id } : {}),
 		};
 	}
 	return { channel: "Unattributed", campaign: "Unattributed" };
@@ -505,6 +508,14 @@ async function orderFact(
 
 export const shopify: ProviderAdapter = {
 	id: "shopify",
+	setup: {
+		requiredEnv: [
+			"SHOPIFY_CLIENT_ID",
+			"SHOPIFY_CLIENT_SECRET",
+			"SHOPIFY_REDIRECT_URI",
+		],
+		access: "Requires Shopify order and product read access.",
+	},
 	kind: "orders",
 	async receiveWebhook(request) {
 		if (!process.env.SHOPIFY_CLIENT_SECRET) {

@@ -1,6 +1,9 @@
 import type { SourceFact } from "./types.ts";
 
-export type DailySource = Omit<SourceFact, "key"> & { kind: "ads" | "orders" };
+export type DailySource = Omit<SourceFact, "key"> & {
+	kind: "ads" | "orders";
+	clickLabel?: string;
+};
 type ReportRow = Pick<
 	SourceFact,
 	| "date"
@@ -12,13 +15,19 @@ type ReportRow = Pick<
 	| "spend"
 	| "costs"
 	| "orders"
->;
+> & {
+	platformCampaignId?: string;
+	adClicks?: { label: string; count: number };
+};
 
 const norm = (value: string) => value.trim().toLowerCase();
 const key = (...parts: string[]) => JSON.stringify(parts.map(norm));
 
 /** Join actual ad campaign IDs to order UTMs. Aggregate ad clicks are never individual click evidence. */
-export function connectedReport(days: DailySource[]): ReportRow[] {
+export function connectedReport(
+	days: DailySource[],
+	hasOrderData = days.some((day) => day.kind === "orders"),
+): ReportRow[] {
 	const campaigns = new Map<
 		string,
 		{ name: string; id: string; date: string }
@@ -70,14 +79,14 @@ export function connectedReport(days: DailySource[]): ReportRow[] {
 			channel,
 			campaign,
 		]);
-		const row = rows.get(group) ?? {
+		const row: ReportRow = rows.get(group) ?? {
 			date: day.date,
 			currency: day.currency,
 			channel,
 			campaign,
 			sales: 0,
 			refunds: 0,
-			costs: 0,
+			costs: hasOrderData ? 0 : null,
 			spend: null,
 			orders: 0,
 		};
@@ -90,7 +99,18 @@ export function connectedReport(days: DailySource[]): ReportRow[] {
 					? null
 					: row.costs + day.costs;
 		}
+		if (match) {
+			row.platformCampaignId = match.id;
+		}
 		if (day.kind === "ads") {
+			const count = (row.adClicks?.count ?? 0) + day.clicks;
+			if (!Number.isSafeInteger(count)) {
+				throw new RangeError("Ad clicks exceed the reporting range.");
+			}
+			row.adClicks = {
+				label: day.clickLabel ?? "Platform-reported ad clicks",
+				count,
+			};
 			if (day.spend === null) {
 				unknownSpend.add(group);
 			}

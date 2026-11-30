@@ -73,6 +73,7 @@
 	"app": {
 		"menu": {
 			"workspaceNavigation": "Workspace navigation",
+			"dashboard": "Dashboard",
 			"expandSidebar": "Expand sidebar",
 			"collapseSidebar": "Collapse sidebar",
 			"personalWorkspace": "Personal workspace",

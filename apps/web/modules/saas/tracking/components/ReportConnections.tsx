@@ -13,28 +13,21 @@ import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { useState } from "react";
 
-const providerNames: Record<string, string> = {
-	shopify: "Shopify",
-	meta: "Meta Ads",
-	stripe: "Stripe",
-	"google-ads": "Google Ads",
-	"tiktok-ads": "TikTok Ads",
-	woocommerce: "WooCommerce",
-};
-function providerName(id: string) {
-	return Object.hasOwn(providerNames, id)
-		? providerNames[id]
-		: id.replace(/[-_]/g, " ");
-}
+import {
+	type ConnectionStatus,
+	connectionStatusLabel,
+	providerName,
+	providerNames,
+} from "../lib/connection-labels";
 
-type Status = "active" | "syncing" | "needs_reconnect" | "error";
+import { TrackingLinkForm } from "./TrackingLinkForm";
 
 interface PublicConnection {
 	id: string;
 	provider: string;
 	externalAccountId: string;
 	accountName: string;
-	status: Status;
+	status: ConnectionStatus;
 	lastSyncedAt: string | null;
 	lastError: string | null;
 }
@@ -45,6 +38,10 @@ interface ConnectionsData {
 	pendingAccounts: { id: string; name: string }[];
 	pendingProvider: string | null;
 	providers: string[];
+	providerSetup: Record<
+		string,
+		{ available: boolean; message: string; missing: string[] }
+	>;
 	shopifyHistoryDays: 60 | 90;
 }
 
@@ -91,15 +88,11 @@ export function connectionQuery(viewerId: string, organizationId?: string) {
 	});
 }
 
-const statusLabels: Record<Status, string> = {
-	active: "Connected",
-	syncing: "Syncing",
-	needs_reconnect: "Needs reconnect",
-	error: "Error",
-};
 const callbackMessages: Record<string, string> = {
 	connected: "Account connected. The first sync will run automatically.",
 	denied: "Access was not granted. Choose Connect to try again.",
+	setup_required:
+		"Provider setup or platform approval is required. Check the platform settings below.",
 	expired: "This connection request expired. Start a new connection.",
 	forbidden: "Only a workspace owner or admin can manage connections.",
 	error: "The connection could not be completed. Check the account and try again.",
@@ -139,7 +132,9 @@ export function ReportConnections({
 		...known.filter((id) => registered.includes(id)),
 		...registered.filter((id) => !known.includes(id)),
 	];
-	const comingSoon = known.filter((id) => !registered.includes(id));
+	const comingSoon = data
+		? known.filter((id) => !registered.includes(id))
+		: [];
 	const pendingProvider = data?.pendingProvider;
 	const update = useMutation({
 		mutationFn: async ({
@@ -183,6 +178,16 @@ export function ReportConnections({
 
 	function connect(provider: string, record?: PublicConnection) {
 		const path = `/api/connections/${encodeURIComponent(provider)}/connect`;
+		const label = record
+			? "Reconnect"
+			: `Connect ${providerName(provider)}`;
+		if (!data?.providerSetup[provider]?.available) {
+			return (
+				<Button size="sm" type="button" variant="outline" disabled>
+					{label}
+				</Button>
+			);
+		}
 		if (provider !== "shopify" || record) {
 			return (
 				<Button
@@ -210,7 +215,7 @@ export function ReportConnections({
 										(item) => item.provider === provider,
 									)
 								? "Connect another account"
-								: "Connect"}
+								: label}
 					</a>
 				</Button>
 			);
@@ -228,7 +233,7 @@ export function ReportConnections({
 						(item) => item.provider === provider,
 					)
 						? "Connect another store"
-						: "Connect"}
+						: label}
 				</Button>
 			);
 		}
@@ -289,16 +294,27 @@ export function ReportConnections({
 				</h2>
 				{empty && (
 					<p className="mt-1 text-sm text-muted-foreground">
-						Connect your store and ad accounts to see which
-						campaigns make money.
+						Connect Shopify to see store sales and refunds. Add an
+						ad account to compare campaign spend.
 					</p>
 				)}
 			</div>
-			{!notice && Object.hasOwn(callbackMessages, status) && (
-				<Alert variant={status === "connected" ? "success" : "error"}>
-					{callbackMessages[status]}
-				</Alert>
-			)}
+			{data?.canEdit && <TrackingLinkForm />}
+			{!notice &&
+				(status !== "connected" ||
+					data?.connections.some(
+						(item) =>
+							item.provider === params.get("provider") &&
+							(item.status === "active" ||
+								item.status === "syncing"),
+					)) &&
+				Object.hasOwn(callbackMessages, status) && (
+					<Alert
+						variant={status === "connected" ? "success" : "error"}
+					>
+						{callbackMessages[status]}
+					</Alert>
+				)}
 			{failed && (
 				<Alert variant="error">
 					Your connections could not be loaded.{" "}
@@ -398,6 +414,22 @@ export function ReportConnections({
 							<h3 className="font-semibold">
 								{providerName(provider)}
 							</h3>
+							{data?.providerSetup[provider] && (
+								<p className="text-xs text-muted-foreground">
+									{data.providerSetup[provider].message}
+									{data.canEdit &&
+										data.providerSetup[provider].missing
+											.length > 0 && (
+											<span className="mt-1 block break-words">
+												Server settings needed:{" "}
+												{data.providerSetup[
+													provider
+												].missing.join(", ")}
+												.
+											</span>
+										)}
+								</p>
+							)}
 							{provider === "shopify" && data && (
 								<p className="text-xs text-muted-foreground">
 									Imports the last {data.shopifyHistoryDays}{" "}
@@ -419,7 +451,7 @@ export function ReportConnections({
 												: "font-medium"
 										}
 									>
-										{statusLabels[record.status]}
+										{connectionStatusLabel(record.status)}
 									</p>
 									<p className="text-xs text-muted-foreground">
 										{record.lastSyncedAt ? (

@@ -36,6 +36,8 @@ export interface CampaignDay {
 	spend: number | null;
 	costs: number | null;
 	orders?: number | null;
+	platformCampaignId?: string;
+	adClicks?: { label: string; count: number };
 	costSource?: CostSource;
 	estimatedCosts?: number | null;
 }
@@ -49,7 +51,11 @@ export interface CampaignFilter {
 }
 
 export interface CampaignSummary
-	extends Omit<CampaignDay, "date" | "orders" | "estimatedCosts"> {
+	extends Omit<
+		CampaignDay,
+		"date" | "orders" | "estimatedCosts" | "adClicks"
+	> {
+	adClicks?: CampaignDay["adClicks"] | null;
 	costSource: CostSource;
 	firstDate: string;
 	lastDate: string;
@@ -568,6 +574,18 @@ export function buildCampaignReport(
 			groups.set(key, summary);
 		}
 		summary.days++;
+		if (row.platformCampaignId) {
+			summary.platformCampaignId = row.platformCampaignId;
+		}
+		if (row.adClicks && summary.adClicks !== null) {
+			const existing = summary.adClicks;
+			const count = addKnown(existing?.count ?? 0, row.adClicks.count);
+			summary.adClicks =
+				count === null ||
+				(existing && existing.label !== row.adClicks.label)
+					? null
+					: { label: row.adClicks.label, count };
+		}
 		if (row.date < summary.firstDate) {
 			summary.firstDate = row.date;
 		}
@@ -645,8 +663,15 @@ export function makeReportCsv(
 	filter: CampaignFilter,
 ) {
 	const generatedAt = new Date().toISOString();
+	const includeAdData = summaries.some(
+		(summary) =>
+			summary.platformCampaignId || summary.adClicks !== undefined,
+	);
 	const lines = [
-		"channel,campaign,currency,filter_start,filter_end,first_date,last_date,reported_days,sales,refunds,net_revenue,spend,costs,roas,contribution_after_ads,spend_complete,costs_complete,generated_at_utc,filter_channel,filter_campaign,break_even_roas,cost_source",
+		"channel,campaign,currency,filter_start,filter_end,first_date,last_date,reported_days,sales,refunds,net_revenue,spend,costs,roas,contribution_after_ads,spend_complete,costs_complete,generated_at_utc,filter_channel,filter_campaign,break_even_roas,cost_source" +
+			(includeAdData
+				? ",platform_campaign_id,reported_ad_clicks,click_metric_label"
+				: ""),
 	];
 	for (const summary of summaries) {
 		const { places } = currencyFormat(summary.currency, "en");
@@ -676,6 +701,17 @@ export function makeReportCsv(
 				exportLabel(filter.campaign ?? ""),
 				summary.breakEvenRoas ?? "",
 				summary.costSource,
+				...(includeAdData
+					? [
+							summary.platformCampaignId
+								? exportLabel(summary.platformCampaignId)
+								: "",
+							summary.adClicks?.count ?? "",
+							summary.adClicks
+								? exportLabel(summary.adClicks.label)
+								: "",
+						]
+					: []),
 			].join(","),
 		);
 	}

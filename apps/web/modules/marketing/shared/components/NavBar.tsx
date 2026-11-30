@@ -45,12 +45,12 @@ export function NavBar() {
 			: []),
 	];
 	const accountHref = user
-		? "/app/reports/campaigns"
+		? "/app"
 		: config.auth.enableSignup
 			? "/auth/signup"
 			: "/auth/login";
 	const accountLabel = user
-		? "Open report"
+		? t("common.menu.dashboard")
 		: config.auth.enableSignup
 			? "Get started"
 			: "Sign in";

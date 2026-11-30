@@ -51,6 +51,8 @@ test("joins IDs and unambiguous UTMs, preserves unknown costs and separates curr
 		orders: 2,
 		costs: null,
 		spend: 1600,
+		platformCampaignId: "101",
+		adClicks: { label: "Platform-reported ad clicks", count: 100 },
 	});
 	assert.equal(rows.find((row) => row.currency === "EUR").spend, null);
 	assert.equal(Object.hasOwn(usd, "clicks"), false);
@@ -87,4 +89,12 @@ test("money uses currency-specific exact rounding", () => {
 	assert.equal(minorUnits("100.5", "JPY"), 101);
 	assert.equal(minorUnits("0.1235", "KWD"), 124);
 	assert.throws(() => minorUnits("9007199254740993", "USD"));
+});
+
+test("ad spend alone supplies no store costs, while a measured zero survives the join", () => {
+	const ads = ad("101", "Winter", 0);
+	assert.equal(connectedReport([ads])[0].costs, null);
+	assert.equal(connectedReport([ads])[0].spend, 0);
+	assert.equal(connectedReport([ads, order({ costs: 0 })])[0].costs, 0);
+	assert.equal(connectedReport([ads, order({ costs: null })])[0].costs, null);
 });

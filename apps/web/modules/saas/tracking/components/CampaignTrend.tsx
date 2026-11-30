@@ -11,7 +11,11 @@ const plotWidth = 600;
 const plotHeight = 160;
 const inset = 5;
 
-function buildPlot(days: CampaignTrendDay[]) {
+type TrendDay = Omit<CampaignTrendDay, "netRevenue"> & {
+	netRevenue: number | null;
+};
+
+function buildPlot(days: TrendDay[]) {
 	const dates = days.map((day) => Date.parse(`${day.date}T00:00:00Z`));
 	const duration = dates[dates.length - 1] - dates[0];
 	let minimum = 0;
@@ -88,7 +92,7 @@ export function CampaignTrend({
 	currency,
 	locale,
 }: {
-	days: CampaignTrendDay[];
+	days: TrendDay[];
 	currency: string;
 	locale: string;
 }) {

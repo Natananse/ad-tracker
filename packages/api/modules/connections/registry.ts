@@ -13,6 +13,10 @@ export function getAdapter(id: string) {
 	return adapters.get(id);
 }
 
+export function listAdapters() {
+	return [...adapters.values()];
+}
+
 export function listProviders() {
 	return [...adapters.keys()];
 }

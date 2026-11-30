@@ -1,12 +1,28 @@
 import { config } from "@repo/config";
 import { getOrganizationList, getSession } from "@saas/auth/lib/server";
+import { Dashboard } from "@saas/dashboard";
 import { redirect } from "next/navigation";
 
-export default async function AppStartPage() {
+export const metadata = { title: "Dashboard" };
+
+export default async function AppStartPage({
+	searchParams,
+}: {
+	searchParams: Promise<{
+		period?: string | string[];
+		currency?: string | string[];
+	}>;
+}) {
 	const session = await getSession();
 	if (!session) {
 		redirect("/auth/login");
 	}
+
+	const params = await searchParams;
+	const period =
+		typeof params.period === "string" ? params.period : undefined;
+	const currency =
+		typeof params.currency === "string" ? params.currency : undefined;
 
 	if (
 		config.organizations.enable &&
@@ -20,8 +36,16 @@ export default async function AppStartPage() {
 		if (!organization) {
 			redirect("/new-organization");
 		}
-		redirect(`/app/${organization.slug}/reports/campaigns`);
+		const filters = new URLSearchParams();
+		if (period) {
+			filters.set("period", period);
+		}
+		if (currency) {
+			filters.set("currency", currency);
+		}
+		const path = `/app/${encodeURIComponent(organization.slug)}`;
+		redirect(filters.size ? `${path}?${filters}` : path);
 	}
 
-	redirect("/app/reports/campaigns");
+	return <Dashboard period={period} currency={currency} />;
 }
