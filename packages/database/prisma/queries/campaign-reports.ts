@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
 export type CampaignReportScope =
 	| { userId: string }
@@ -34,9 +34,16 @@ export async function readCampaignReport(
 			},
 		},
 	});
+	const source = report?.attributionSource ?? null;
+	// Older CSV saves could persist Prisma's database-null marker as {}.
+	const legacyCsvSource =
+		source !== null &&
+		typeof source === "object" &&
+		!Array.isArray(source) &&
+		Object.keys(source).length === 0;
 	return {
 		revision: report?.revision ?? null,
-		attributionSource: report?.attributionSource ?? null,
+		attributionSource: legacyCsvSource ? null : source,
 		rows: (report?.days ?? []).map((day) => ({
 			...day,
 			sales: Number(day.sales),
@@ -55,7 +62,7 @@ export async function replaceCampaignReport(
 	source: Prisma.InputJsonObject | null,
 ) {
 	const revision = crypto.randomUUID();
-	const data = { revision, attributionSource: source ?? Prisma.DbNull };
+	const data = { revision, attributionSource: source ?? undefined };
 	let reportId: string;
 	if (expectedRevision === null) {
 		const id = crypto.randomUUID();
@@ -79,6 +86,12 @@ export async function replaceCampaignReport(
 			return null;
 		}
 		reportId = updated.id;
+		if (source === null) {
+			// CSV replacements must clear any attribution stored by a JSON import.
+			await tx.$executeRaw`
+				UPDATE campaign_report SET "attributionSource" = NULL WHERE id = ${reportId}
+			`;
+		}
 		await tx.campaignDailyFact.deleteMany({ where: { reportId } });
 	}
 

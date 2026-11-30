@@ -10,14 +10,13 @@ export default async function OrganizationPage({
 }: {
 	params: Promise<{ organizationSlug: string }>;
 	searchParams: Promise<{
+		example?: string | string[];
 		period?: string | string[];
 		currency?: string | string[];
 	}>;
 }) {
-	const [{ organizationSlug }, { period, currency }] = await Promise.all([
-		params,
-		searchParams,
-	]);
+	const [{ organizationSlug }, { period, currency, example }] =
+		await Promise.all([params, searchParams]);
 	const [session, organization] = await Promise.all([
 		getSession(),
 		getActiveOrganization(organizationSlug),
@@ -30,6 +29,7 @@ export default async function OrganizationPage({
 	}
 	return (
 		<Dashboard
+			example={example === "1"}
 			organizationId={organization.id}
 			organizationSlug={organizationSlug}
 			organizationName={organization.name}

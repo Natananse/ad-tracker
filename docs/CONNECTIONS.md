@@ -54,7 +54,9 @@ For an unpaid post, open **Campaign report → Connections → Create tracking l
 
 ## How the report uses connected data
 
-The signed-in **Dashboard** opens an overview of the current workspace. Choose a date range and currency, then select **Apply** to update the totals and campaign comparisons. The dashboard uses connected accounts when present and otherwise reads the saved import. **Campaign report** lets you switch between both sources when both are available. Each connected account shows its sync status and the time of its last successful sync.
+The signed-in **Dashboard** shows campaign metrics, trend and comparison panels, and available connections from the first visit. In an empty workspace, metrics read **Unmeasured**. Choose **View example dashboard** to explore sample campaigns, then **Exit example** to return to your workspace. Viewing the example saves no data. Owners and admins can use **Create tracking link** directly on the dashboard.
+
+Once you have data, choose a date range and currency, then select **Apply** to update the totals and campaign comparisons. The dashboard uses connected accounts when present and otherwise reads the saved import. **Campaign report** lets you switch between both sources when both are available. Each account shows **Never synced** until its first successful sync, then shows the sync time in UTC. If all accounts have synced and returned no campaign activity, the dashboard says so.
 
 - The first sync requests 90 calendar days through today in checkpointed windows. Subsequent syncs run about every three hours. They revisit the preceding three days to pick up revised spend and delayed Shopify attribution. Verified Shopify webhooks and **Sync now** also queue a sync. Each completed window replaces or updates its source records and daily totals in a single database transaction. An interrupted window restarts at the previous checkpoint. Size the worker runtime to finish a seven-day window for your largest account. The worker retries temporary errors and flags expired or revoked grants for reconnection.
 - For each Shopify order, the connector checks the last visit for a usable tag, then the first visit. Paid attribution uses the platform campaign ID on the same channel. When the tag has no ID, a unique campaign name on that channel can match. An untagged order or an ambiguous match against synced campaigns appears under **Unattributed**. Organic campaign tags retain their source and campaign name. Shopify uses the UTC payment day. Ad data retains the day reported by its provider. Each currency is reported separately.
@@ -71,7 +73,11 @@ An adapter accepting signed events can implement `receiveWebhook`. Its `/api/con
 
 ## Verify the installation
 
-Connect a Shopify store and an authorized ad account in the same workspace. Compare the campaign ID, spend, and provider-defined clicks for one day and currency with the ad platform. Check one paid-tagged sale, a sale from a generated organic link, an untagged sale, and a merchandise refund. Run **Sync now** twice and confirm the totals stay the same. In a second workspace, check that those accounts are absent. Open **Import options** and reload a saved file or the sample. In development, you can exercise the scheduled route manually with `curl -H "Authorization: Bearer $CRON_SECRET" "$NEXT_PUBLIC_SITE_URL/api/connections/cron"` from a shell with those variables exported.
+Connect a Shopify store and an authorized ad account in the same workspace. Compare the campaign ID, spend, and provider-defined clicks for one day and currency with the ad platform. Check one paid-tagged sale, a sale from a generated organic link, an untagged sale, and a merchandise refund. Run **Sync now** twice and confirm the totals stay the same.
+
+In a second workspace, check that those accounts are absent. Open **View example dashboard**, then **Exit example** and confirm the metrics return to **Unmeasured**. Under **Campaign report → Import options**, import a CSV and select **Save report**. Reload the dashboard and compare its all-time net revenue and spend with the saved report in the same currency.
+
+In development, you can exercise the scheduled route manually with `curl -H "Authorization: Bearer $CRON_SECRET" "$NEXT_PUBLIC_SITE_URL/api/connections/cron"` from a shell with those variables exported.
 
 Run the mocked connector suite and existing report regressions from the repo root.
 
@@ -82,4 +88,8 @@ pnpm --filter @repo/web type-check
 pnpm lint
 ```
 
-For the database tests, export `CONNECTIONS_TEST_DATABASE_URL` pointing to a disposable PostgreSQL database with the migrations applied, then run `pnpm --dir tooling/scripts exec tsx --test ../../packages/api/modules/connections/*.integration.mjs`. The cases create isolated workspaces and exercise backfill, retries, reconnects and corrections.
+For the database tests, export `CONNECTIONS_TEST_DATABASE_URL` pointing to a disposable PostgreSQL database with the migrations applied. These tests use isolated workspaces to exercise backfill, retries, reconnects, corrections, and saved CSV and JSON reports.
+
+```sh
+pnpm --dir tooling/scripts exec tsx --test '../../packages/api/modules/connections/*.integration.mjs' ../../packages/database/prisma/queries/campaign-reports.integration.mjs
+```

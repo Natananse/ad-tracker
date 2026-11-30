@@ -9,6 +9,7 @@ export default async function AppStartPage({
 	searchParams,
 }: {
 	searchParams: Promise<{
+		example?: string | string[];
 		period?: string | string[];
 		currency?: string | string[];
 	}>;
@@ -19,6 +20,7 @@ export default async function AppStartPage({
 	}
 
 	const params = await searchParams;
+	const example = params.example === "1";
 	const period =
 		typeof params.period === "string" ? params.period : undefined;
 	const currency =
@@ -37,6 +39,9 @@ export default async function AppStartPage({
 			redirect("/new-organization");
 		}
 		const filters = new URLSearchParams();
+		if (example) {
+			filters.set("example", "1");
+		}
 		if (period) {
 			filters.set("period", period);
 		}
@@ -47,5 +52,5 @@ export default async function AppStartPage({
 		redirect(filters.size ? `${path}?${filters}` : path);
 	}
 
-	return <Dashboard period={period} currency={currency} />;
+	return <Dashboard example={example} period={period} currency={currency} />;
 }

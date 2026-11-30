@@ -9,8 +9,10 @@ import { Input } from "@ui/components/input";
 import { Label } from "@ui/components/label";
 import { CopyIcon, LinkIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { useIsClient } from "usehooks-ts";
 
 export function TrackingLinkForm() {
+	const isClient = useIsClient();
 	const [source, setSource] = useState("linkedin");
 	const [link, setLink] = useState("");
 	const [message, setMessage] = useState("");
@@ -49,7 +51,6 @@ export function TrackingLinkForm() {
 				credit a sale when it captures the campaign on an order.
 			</p>
 			<form
-				className="grid gap-3 sm:grid-cols-2"
 				onChange={() => {
 					setLink("");
 					setMessage("");
@@ -80,64 +81,71 @@ export function TrackingLinkForm() {
 					}
 				}}
 			>
-				<div className="space-y-1 sm:col-span-2">
-					<Label htmlFor="tracking-destination">
-						Product or landing-page URL
-					</Label>
-					<Input
-						id="tracking-destination"
-						name="destination"
-						type="url"
-						required
-						placeholder="https://shop.example/products/launch"
-					/>
-				</div>
-				<div className="space-y-1">
-					<Label htmlFor="tracking-source">Post source</Label>
-					<select
-						id="tracking-source"
-						value={source}
-						onChange={(event) => setSource(event.target.value)}
-						className="h-9 w-full rounded-md border bg-card px-3 text-sm"
-					>
-						{Object.entries(socialSources).map(([id, label]) => (
-							<option key={id} value={id}>
-								{label}
-							</option>
-						))}
-					</select>
-				</div>
-				<div className="space-y-1">
-					<Label htmlFor="tracking-campaign">Campaign name</Label>
-					<Input
-						id="tracking-campaign"
-						name="campaign"
-						maxLength={200}
-						required
-						placeholder="December launch"
-					/>
-				</div>
-				{source === "other" && (
+				<fieldset
+					disabled={!isClient}
+					className="grid min-w-0 gap-3 sm:grid-cols-2"
+				>
 					<div className="space-y-1 sm:col-span-2">
-						<Label htmlFor="tracking-custom-source">
-							Custom source (optional)
+						<Label htmlFor="tracking-destination">
+							Product or landing-page URL
 						</Label>
 						<Input
-							id="tracking-custom-source"
-							name="customSource"
-							maxLength={80}
-							placeholder="Other"
+							id="tracking-destination"
+							name="destination"
+							type="url"
+							required
+							placeholder="https://shop.example/products/launch"
 						/>
 					</div>
-				)}
-				<Button
-					className="justify-self-start"
-					size="sm"
-					variant="primary"
-					type="submit"
-				>
-					Generate link
-				</Button>
+					<div className="space-y-1">
+						<Label htmlFor="tracking-source">Post source</Label>
+						<select
+							id="tracking-source"
+							value={source}
+							onChange={(event) => setSource(event.target.value)}
+							className="h-9 w-full rounded-md border bg-card px-3 text-sm"
+						>
+							{Object.entries(socialSources).map(
+								([id, label]) => (
+									<option key={id} value={id}>
+										{label}
+									</option>
+								),
+							)}
+						</select>
+					</div>
+					<div className="space-y-1">
+						<Label htmlFor="tracking-campaign">Campaign name</Label>
+						<Input
+							id="tracking-campaign"
+							name="campaign"
+							maxLength={200}
+							required
+							placeholder="December launch"
+						/>
+					</div>
+					{source === "other" && (
+						<div className="space-y-1 sm:col-span-2">
+							<Label htmlFor="tracking-custom-source">
+								Custom source (optional)
+							</Label>
+							<Input
+								id="tracking-custom-source"
+								name="customSource"
+								maxLength={80}
+								placeholder="Other"
+							/>
+						</div>
+					)}
+					<Button
+						className="justify-self-start"
+						size="sm"
+						variant="primary"
+						type="submit"
+					>
+						Generate link
+					</Button>
+				</fieldset>
 			</form>
 			{link && (
 				<div className="mt-4 space-y-1 border-t pt-3">
