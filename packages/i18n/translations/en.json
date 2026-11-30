@@ -267,7 +267,7 @@
 		"magicLink": {
 			"body": "Hi {name},\nyou requested a login email.\n\nClick the link below to login.",
 			"login": "Login",
-			"subject": "Login to supastarter"
+			"subject": "Sign in to Kerdaro"
 		},
 		"newUser": {
 			"body": "Hi {name},\nthanks for signing up.\n\nTo start using our app, please confirm your email address by clicking the link below.",
@@ -297,7 +297,7 @@
 			}
 		},
 		"submit": "Subscribe",
-		"subtitle": "Be among the first to get access to supastarter.nextjs.",
+		"subtitle": "Be among the first to get access to Kerdaro.",
 		"title": "Get early access"
 	},
 	"onboarding": {

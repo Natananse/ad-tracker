@@ -1,6 +1,6 @@
+import { config } from "@repo/config";
 import { db } from "@repo/database";
 import { sendEmail } from "@repo/mail";
-import { getBaseUrl } from "@repo/utils";
 import { getSession } from "@saas/auth/lib/server";
 import { type NextRequest, NextResponse } from "next/server";
 
@@ -47,12 +47,6 @@ export async function POST(
 			update.content as Record<string, unknown>,
 		);
 		const escapedTitle = escapeHtml(update.title);
-		const logoUrl = escapeHtml(
-			new URL(
-				"/images/supastarter-logo-light.svg",
-				getBaseUrl(),
-			).toString(),
-		);
 
 		const typeLabel =
 			{
@@ -69,8 +63,7 @@ export async function POST(
   <style>
     body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
     .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-    .logo { margin-bottom: 20px; }
-    .logo img { max-width: 150px; height: auto; }
+    .logo { margin-bottom: 20px; font-size: 20px; font-weight: bold; }
     .header { margin-bottom: 20px; }
     .badge { display: inline-block; padding: 4px 8px; background: #f0f0f0; border-radius: 4px; font-size: 12px; margin-bottom: 10px; }
     .content { background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0; }
@@ -88,9 +81,7 @@ export async function POST(
 </head>
 <body>
   <div class="container">
-    <div class="logo">
-      <img src="${logoUrl}" alt="Logo" />
-    </div>
+    <div class="logo">${escapeHtml(config.appName)}</div>
     <div class="header">
       <div class="badge">${typeLabel}</div>
       <h1>${escapedTitle}</h1>

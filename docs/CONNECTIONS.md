@@ -1,4 +1,4 @@
-# Campaign connections
+# Kerdaro campaign connections
 
 Open **Campaign report → Connections** in the workspace that should own the data. Connecting Shopify alone shows sales, refunds and available costs. Connect Meta Ads, LinkedIn Ads, Google Ads, or TikTok Ads for daily campaign spend and platform-reported clicks. If a provider returns several ad accounts, choose the one that owns the campaigns. Organization owners and admins can manage connections. Members can view their status and report. Personal workspaces have their own connections.
 

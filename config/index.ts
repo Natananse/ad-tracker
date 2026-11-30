@@ -1,7 +1,9 @@
 import type { Config } from "./types";
 
+const appName = "Kerdaro";
+
 export const config = {
-	appName: "AdsTracking",
+	appName,
 	// Internationalization
 	i18n: {
 		// Whether internationalization should be enabled (if disabled, you still need to define the locale you want to use below and set it as the default locale)
@@ -132,7 +134,7 @@ export const config = {
 	// Mails
 	mails: {
 		// the from address for mails
-		from: "noreply@supastarter.dev",
+		from: process.env.MAIL_FROM || `${appName} <noreply@localhost.test>`,
 	},
 	// Frontend
 	ui: {

@@ -1,6 +1,7 @@
 "use client";
 
 import { LocaleLink } from "@i18n/routing";
+import { config } from "@repo/config";
 import { formatMoney } from "@saas/tracking/lib/campaign-report";
 import {
 	ArrowUpRightIcon,
@@ -49,7 +50,7 @@ export function CampaignPreview() {
 						strokeWidth={2.6}
 						aria-hidden="true"
 					/>
-					AdsTracking
+					{config.appName}
 				</span>
 				<div className={styles.breadcrumb}>
 					<StoreIcon size={13} aria-hidden="true" />

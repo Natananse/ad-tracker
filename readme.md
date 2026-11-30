@@ -1,4 +1,4 @@
-# AdsTracking
+# Kerdaro
 
 A workspace for measuring Shopify campaign attribution and profitability, built with Next.js, PostgreSQL, Better Auth, and a Hono/oRPC API. The [product research](prd/README.md) covers the target merchants, calculations, and planned integrations.
 

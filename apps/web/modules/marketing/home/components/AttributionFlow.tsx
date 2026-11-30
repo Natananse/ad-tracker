@@ -1,4 +1,5 @@
 import { LocaleLink } from "@i18n/routing";
+import { config } from "@repo/config";
 import { formatMoney } from "@saas/tracking/lib/campaign-report";
 import {
 	ArrowUpRightIcon,
@@ -128,7 +129,9 @@ export function AttributionFlow() {
 							<div className={styles.hubMark}>
 								<ChartNoAxesCombinedIcon aria-hidden="true" />
 							</div>
-							<span className={styles.hubName}>AdsTracking</span>
+							<span className={styles.hubName}>
+								{config.appName}
+							</span>
 						</div>
 						<FlowWires direction="outgoing" />
 						<dl

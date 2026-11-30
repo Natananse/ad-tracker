@@ -1,3 +1,4 @@
+import { config } from "@repo/config";
 import {
 	ChartNoAxesCombinedIcon,
 	InfinityIcon,
@@ -100,7 +101,7 @@ export function ReportInputDiagram() {
 				<div className={styles.hub}>
 					<span className={styles.brand}>
 						<ChartNoAxesCombinedIcon aria-hidden="true" />
-						AdsTracking
+						{config.appName}
 					</span>
 					<dl>
 						<dt>Total ad spend</dt>

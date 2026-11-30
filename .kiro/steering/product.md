@@ -1,6 +1,6 @@
 # Product Overview
 
-This is a Next.js SaaS starter template (supastarter) designed for rapid web application development. It provides a complete foundation for building modern SaaS applications with authentication, payments, organizations, and internationalization.
+Kerdaro is a campaign attribution and profitability SaaS for Shopify merchants. It uses the supastarter Next.js template for authentication, payments, organizations, and internationalization.
 
 ## Key Features
 

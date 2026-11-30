@@ -4,6 +4,8 @@ import "./globals.css";
 import { config } from "@repo/config";
 
 export const metadata: Metadata = {
+	applicationName: config.appName,
+	openGraph: { siteName: config.appName },
 	title: {
 		absolute: config.appName,
 		default: config.appName,

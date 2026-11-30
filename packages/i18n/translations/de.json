@@ -263,7 +263,7 @@
 		"magicLink": {
 			"body": "Hallo {name},\ndu hast eine Anmelde-E-Mail angefordert.\n\nKlicke auf den unten stehenden Link, um dich anzumelden.",
 			"login": "Login",
-			"subject": "Login bei supastarter"
+			"subject": "Bei Kerdaro anmelden"
 		},
 		"newUser": {
 			"body": "Hallo {name},\n\nvielen Dank, dass du dich angemeldet hast.\n\n\nUm mit der Nutzung unserer App zu beginnen, bestätige bitte deine E-Mail-Adresse, indem du auf den untenstehenden Link klickst.",
@@ -293,7 +293,7 @@
 			}
 		},
 		"submit": "Abonnieren",
-		"subtitle": "Gehöre zu den Ersten, die Zugriff auf supastarter.nextjs erhalten.",
+		"subtitle": "Gehöre zu den Ersten, die Zugang zu Kerdaro erhalten.",
 		"title": "Erhalte frühen Zugang"
 	},
 	"onboarding": {

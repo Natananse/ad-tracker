@@ -1,3 +1,4 @@
+import { config } from "@repo/config";
 import { logger } from "@repo/logs";
 import nodemailer from "nodemailer";
 import type { SendEmailHandler } from "../../types";
@@ -18,7 +19,7 @@ const transporter = nodemailer.createTransport({
 export const send: SendEmailHandler = async ({ to, subject, html, text }) => {
 	try {
 		await transporter.sendMail({
-			from: process.env.MAIL_FROM || "noreply@localhost",
+			from: config.mails.from,
 			to,
 			subject,
 			html,

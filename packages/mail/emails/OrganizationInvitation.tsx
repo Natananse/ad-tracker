@@ -55,7 +55,7 @@ OrganizationInvitation.PreviewProps = {
 	translations: defaultTranslations,
 	url: "#",
 	name: "John Doe",
-	organizationName: "Acme",
+	organizationName: "Example workspace",
 };
 
 export default withPreviewProps(OrganizationInvitation);

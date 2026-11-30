@@ -1,5 +1,6 @@
 import { LocaleLink } from "@i18n/routing";
 import example from "@repo/api/modules/tracking/attribution/example.json";
+import { config } from "@repo/config";
 import { ArrowUpRightIcon, DownloadIcon } from "lucide-react";
 import styles from "./AttributionStories.module.css";
 import { CampaignComparison } from "./CampaignComparison";
@@ -27,7 +28,7 @@ export function AttributionStories() {
 					<a
 						className={styles.link}
 						href={sampleDownload}
-						download="adstracking-sample-orders.json"
+						download={`${config.appName.toLowerCase()}-sample-orders.json`}
 					>
 						<DownloadIcon size={16} aria-hidden="true" /> Download
 						sample JSON

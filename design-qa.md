@@ -1,14 +1,14 @@
-# AdsTracking homepage design verification
+# Kerdaro homepage design verification
 
 The analytics design supplied on Pinterest guided the cloud-blue hero, pill navigation, layered dashboard and three feature cards. The moving wordmark strip beneath the dashboard follows the TrueProfit example. [Analytics design reference](https://www.pinterest.com/pin/1146869861389759408/) · [Scrolling strip reference](https://trueprofit.io/solutions/marketing-attribution)
 
 ## Adaptation
 
-- The original sky artwork drifts behind a stationary headline and dashboard. The dashboard uses AdsTracking’s attribution calculation and sample orders. Visitors can switch between returns and costs or open the full demo.
+- The original sky artwork drifts behind a stationary headline and dashboard. The dashboard uses Kerdaro’s attribution calculation and sample orders. Visitors can switch between returns and costs or open the full demo.
 - The strip identifies report inputs. It includes Shopify, Meta Ads, Google Ads, CSV and JSON. Hover pauses the strip. Its motion button pauses or resumes the sky, the scrolling strip and both connector diagrams together.
 - The phone layout presents one level dashboard with the report controls above the chart. The feature cards stack in reading order.
-- Each feature card now links to a larger visual. Two light sections alternate explanatory text with a source diagram and an interactive attribution comparison. A dark section follows the inputs through the AdsTracking mark to the report totals. These layouts adapt the three supplied TrueProfit screenshots to the existing cobalt palette. [Attribution visual reference](https://trueprofit.io/solutions/marketing-attribution)
-- The source diagram offers the example JSON used by the campaign report. The model switch uses that same example to recalculate the campaign rows. The dark diagram uses an original transparent glass tile with the AdsTracking chart mark overlaid.
+- Each feature card now links to a larger visual. Two light sections alternate explanatory text with a source diagram and an interactive attribution comparison. A dark section follows the inputs through the Kerdaro mark to the report totals. These layouts adapt the three supplied TrueProfit screenshots to the existing cobalt palette. [Attribution visual reference](https://trueprofit.io/solutions/marketing-attribution)
+- The source diagram offers the example JSON used by the campaign report. The model switch uses that same example to recalculate the campaign rows. The dark diagram uses an original transparent glass tile with the Kerdaro chart mark overlaid.
 - In both connector diagrams, moving points follow the same paths that draw the wires. The dark diagram changes to vertical routes on phones. Reduced-motion preferences leave the points and sky still and display one static list of report inputs.
 
 ## Browser checks
