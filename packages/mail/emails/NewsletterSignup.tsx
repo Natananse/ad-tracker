@@ -1,8 +1,9 @@
-import { Heading, Text } from "@react-email/components";
 import React from "react";
+import { Heading, Text } from "react-email";
 import { createTranslator } from "use-intl/core";
 import Wrapper from "../src/components/Wrapper";
 import { defaultLocale, defaultTranslations } from "../src/util/translations";
+import { withPreviewProps } from "../src/util/with-preview-props";
 import type { BaseMailProps } from "../types";
 
 export function NewsletterSignup({
@@ -33,4 +34,4 @@ NewsletterSignup.PreviewProps = {
 	name: "John Doe",
 };
 
-export default NewsletterSignup;
+export default withPreviewProps(NewsletterSignup);

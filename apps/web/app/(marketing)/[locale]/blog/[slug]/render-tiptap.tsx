@@ -41,9 +41,8 @@ function renderNode(node: TiptapNode, index: number): React.ReactNode {
 			const level = Number.isInteger(requestedLevel)
 				? Math.min(6, Math.max(1, requestedLevel))
 				: 1;
-			const HeadingTag = `h${level}` as keyof JSX.IntrinsicElements;
 			return React.createElement(
-				HeadingTag,
+				`h${level}`,
 				{ key },
 				node.content?.map((child, i) =>
 					renderNode(child as TiptapNode, i),

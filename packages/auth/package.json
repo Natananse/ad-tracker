@@ -1,6 +1,6 @@
 {
 	"dependencies": {
-		"@better-auth/passkey": "^1.6.25",
+		"@better-auth/passkey": "1.7.29",
 		"@repo/config": "workspace:*",
 		"@repo/database": "workspace:*",
 		"@repo/i18n": "workspace:*",
@@ -8,7 +8,7 @@
 		"@repo/mail": "workspace:*",
 		"@repo/payments": "workspace:*",
 		"@repo/utils": "workspace:*",
-		"better-auth": "^1.6.25",
+		"better-auth": "1.7.29",
 		"cookie": "^1.1.1"
 	},
 	"devDependencies": {
@@ -19,7 +19,7 @@
 	"main": "./index.ts",
 	"name": "@repo/auth",
 	"scripts": {
-		"migrate": "dotenv -e ../../.env.local -- pnpm dlx @better-auth/cli@latest generate --config ./auth.ts --output ../database/prisma/schema.prisma",
+		"migrate": "dotenv -e ../../.env.local -- pnpm dlx auth@1.7.29 generate --config ./auth.ts --output ../database/prisma/schema.prisma",
 		"type-check": "tsc --noEmit"
 	},
 	"types": "./**/.tsx",

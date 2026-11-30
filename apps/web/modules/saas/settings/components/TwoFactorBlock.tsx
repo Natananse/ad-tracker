@@ -65,10 +65,15 @@ export function TwoFactorBlock() {
 		mutationFn: async () => {
 			const { data, error } = await authClient.twoFactor.enable({
 				password,
+				method: "totp",
 			});
 
 			if (error) {
 				throw error;
+			}
+
+			if (data.method !== "totp") {
+				throw new Error("Expected authenticator app enrollment");
 			}
 
 			setTotpURI(data.totpURI);

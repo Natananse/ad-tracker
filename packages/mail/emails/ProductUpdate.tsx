@@ -1,7 +1,8 @@
-import { Text, Container } from "@react-email/components";
 import React from "react";
-import Wrapper from "../src/components/Wrapper";
+import { Container, Text } from "react-email";
 import PrimaryButton from "../src/components/PrimaryButton";
+import Wrapper from "../src/components/Wrapper";
+import { withPreviewProps } from "../src/util/with-preview-props";
 
 interface ProductUpdateProps {
 	title: string;
@@ -49,4 +50,4 @@ ProductUpdate.PreviewProps = {
 	appUrl: "https://example.com",
 };
 
-export default ProductUpdate;
+export default withPreviewProps(ProductUpdate);

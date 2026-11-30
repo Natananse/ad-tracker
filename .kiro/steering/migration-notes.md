@@ -2,7 +2,7 @@
 
 ## Overview
 
-All dependencies have been updated to their latest stable versions. This document outlines breaking changes and required code modifications.
+This document records an earlier starter migration. The workspace manifests and lockfile track current versions and the root README covers current setup.
 
 ## Breaking Changes
 

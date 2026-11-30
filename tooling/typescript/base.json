@@ -10,6 +10,7 @@
 		"isolatedModules": true,
 		"module": "Preserve",
 		"target": "ES2021",
+		"types": ["node"],
 		"moduleResolution": "bundler",
 		"noUnusedLocals": false,
 		"noUnusedParameters": false,

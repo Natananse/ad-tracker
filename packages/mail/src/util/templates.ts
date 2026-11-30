@@ -1,6 +1,6 @@
-import { render } from "@react-email/render";
 import type { Locale, Messages } from "@repo/i18n";
 import { getMessagesForLocale } from "@repo/i18n";
+import { render } from "react-email";
 import { mailTemplates } from "../../emails";
 
 export async function getTemplate<T extends TemplateId>({
@@ -26,8 +26,10 @@ export async function getTemplate<T extends TemplateId>({
 
 	const subject =
 		templateId in translations.mail &&
-		"subject" in (translations.mail[templateId as keyof Messages["mail"]] as any)
-			? (translations.mail[templateId as keyof Messages["mail"]] as any).subject
+		"subject" in
+			(translations.mail[templateId as keyof Messages["mail"]] as any)
+			? (translations.mail[templateId as keyof Messages["mail"]] as any)
+					.subject
 			: "";
 
 	const html = await render(email);

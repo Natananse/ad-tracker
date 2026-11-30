@@ -3,14 +3,14 @@
 ## Build System
 
 - **Monorepo**: Turborepo 2.6.2 with pnpm workspaces
-- **Package Manager**: pnpm 10.14.0
-- **Node Version**: >= 20
+- **Package Manager**: pnpm, pinned in the root `package.json`
+- **Node Version**: pinned in `.nvmrc`, with supported LTS ranges in the root `package.json`
 - **TypeScript**: 5.9.3
 
 ## Core Framework
 
-- **Next.js**: 15.5.7 (App Router)
-- **React**: 19.2.1
+- **Next.js**: App Router, pinned in `apps/web/package.json`
+- **React**: pinned alongside React DOM in `apps/web/package.json`
 - **TypeScript**: 5.9.3 - Full type safety across the stack
 
 ## Key Libraries
@@ -25,7 +25,7 @@
 
 ### Backend
 - **API**: oRPC (type-safe RPC) + Hono
-- **Authentication**: better-auth 1.4.5
+- **Authentication**: Better Auth and its plugins use the versions in `packages/auth/package.json`
 - **Database ORM**: Prisma 6.15.0 (with Drizzle 0.44.5 support)
 - **AI**: Vercel AI SDK 5.0.106
 - **Email**: React Email with multiple providers

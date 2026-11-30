@@ -4,14 +4,14 @@ A workspace for measuring Shopify campaign attribution and profitability, built 
 
 ## Local development
 
-Install Node.js 24 LTS (or Node 22.13+ on the 22.x line), pnpm 10.14.0, Bash, and Docker with Compose v2 or later. Start your Docker engine. From the repository root run:
+Install Node.js 24.22.3 LTS and pnpm 11.29.0, along with Bash and Docker Compose v2 or later. With nvm, run `nvm install` and `nvm use` in the repository root to select the same Node.js version as CI. On a fresh Node installation, `npm install --global pnpm@11.29.0` installs the pinned package manager. Start Docker and run:
 
 ```bash
 pnpm run setup
 pnpm dev
 ```
 
-Use the full `pnpm run setup` spelling. Bare `pnpm setup` is pnpm's own shell setup command. [pnpm script execution](https://pnpm.io/10.x/cli/run)
+Use the full `pnpm run setup` spelling. Bare `pnpm setup` is pnpm's own shell setup command. [pnpm script execution](https://pnpm.io/cli/run)
 
 Setup creates a private `.env.local` from [.env.local.example](.env.local.example), generates local secrets, installs the locked dependencies, starts the containers, generates the Prisma client, applies the schema to the local database and seeds demo data. It is safe to rerun with the same environment and volume. A cold start depends on package and image download speed.
 
@@ -85,7 +85,20 @@ Apply the checked-in migrations with `pnpm --filter @repo/database migrate:deplo
 
 For a hosted deployment, set the production branch's pooled URL on the web service and supply its direct URL to the migration job. Run the same migration command for that branch before starting the new app release. Each environment has its own users and saved reports. The public demo reads a bundled sample. Signing in, saving an imported campaign report, and reloading it exercises the database connection.
 
+When upgrading an existing database from Better Auth 1.6, check for duplicate provider accounts before deploying 1.7. The following query should return zero rows.
+
+```sql
+SELECT "providerId", "accountId", count(*)
+FROM "account"
+GROUP BY "providerId", "accountId"
+HAVING count(*) > 1;
+```
+
+If there are duplicates, verify account ownership and resolve them before the upgrade. Then run `pnpm --filter @repo/database migrate:deploy` with the target database's `DIRECT_URL` before starting the updated app. The migration adds the fields used for authenticator enrollment and lockout, display usernames, and invitation creation dates. [Better Auth 1.7 upgrade guide](https://better-auth.com/docs/guides/1-7-upgrade-guide)
+
 ### Application settings
+
+Use the Node.js version in `.nvmrc` for both the hosted build and server runtime. Set it in the deployment provider if the provider does not read this file. Check `node --version` on the running service after deployment. The root `package.json` lists the supported security-patched LTS ranges.
 
 The web server validates its environment during startup and reports the names of invalid settings. Set `DATABASE_URL` to the application's PostgreSQL connection. For schema commands against a pooled database, set `DIRECT_URL` to a direct connection. Local schema commands use `DATABASE_URL` when `DIRECT_URL` is empty. The local bootstrap targets the Compose development database. Use deployment-specific credentials and migration tooling for deployed databases.
 

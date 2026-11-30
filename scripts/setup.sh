@@ -10,9 +10,15 @@ for tool in node pnpm docker; do
 done
 
 node -e '
-  const [major, minor] = process.versions.node.split(".").map(Number);
-  if (!(major === 22 && minor >= 13 || major >= 24)) {
-    process.stderr.write("Use Node.js 22.13+ on the 22.x line or Node.js 24+.\n");
+  const range = require("./package.json").engines.node;
+  const version = process.versions.node;
+  const [major, minor, patch] = version.split(".").map(Number);
+  const supported = range.split(" || ").some((entry) => {
+    const [line, minMinor, minPatch] = entry.slice(1).split(".").map(Number);
+    return major === line && (minor > minMinor || (minor === minMinor && patch >= minPatch));
+  });
+  if (version.includes("-") || !supported) {
+    process.stderr.write(`Node.js ${version} is outside the supported range ${range}. Run nvm install and nvm use, or install a supported version.\n`);
     process.exit(1);
   }
 '

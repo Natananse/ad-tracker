@@ -1,9 +1,10 @@
-import { Link, Text } from "@react-email/components";
 import React from "react";
+import { Link, Text } from "react-email";
 import { createTranslator } from "use-intl/core";
 import PrimaryButton from "../src/components/PrimaryButton";
 import Wrapper from "../src/components/Wrapper";
 import { defaultLocale, defaultTranslations } from "../src/util/translations";
+import { withPreviewProps } from "../src/util/with-preview-props";
 import type { BaseMailProps } from "../types";
 
 export function NewUser({
@@ -54,4 +55,4 @@ NewUser.PreviewProps = {
 	otp: "123456",
 };
 
-export default NewUser;
+export default withPreviewProps(NewUser);

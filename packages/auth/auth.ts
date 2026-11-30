@@ -14,7 +14,7 @@ import { cancelSubscription } from "@repo/payments";
 import { getBaseUrl, getRecipientName } from "@repo/utils";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { createAuthMiddleware } from "better-auth/api";
+import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import {
 	admin,
 	magicLink,
@@ -71,8 +71,7 @@ export const auth = betterAuth({
 		storage: "memory",
 		// Keys are matched with `===` against the path AFTER the /api/auth base
 		// is stripped, so every one of these must be a real endpoint - an
-		// unmatched key is a silently dead rule, not an error. Verified against
-		// better-auth 1.6.25's endpoint list.
+		// unmatched key is a silently dead rule, not an error.
 		customRules: {
 			// Sending a credential or creating an account.
 			"/sign-in/email": config.rateLimits.auth.signIn,
@@ -309,8 +308,10 @@ export const auth = betterAuth({
 		twoFactor(),
 	],
 	onAPIError: {
-		onError(error, ctx) {
-			logger.error(error, { ctx });
+		onError(error) {
+			logger.error("Authentication request failed", {
+				status: isAPIError(error) ? error.statusCode : 500,
+			});
 		},
 	},
 });

@@ -23,6 +23,7 @@ model User {
     createdAt          DateTime
     updatedAt          DateTime
     username           String?
+    displayUsername    String?
     role               String?
     banned             Boolean?
     banReason          String?
@@ -120,12 +121,17 @@ model Passkey {
 }
 
 model TwoFactor {
-    id          String @id @default(cuid())
-    secret      String
-    backupCodes String
-    userId      String
-    user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+    id                      String    @id @default(cuid())
+    secret                  String
+    backupCodes             String
+    userId                  String
+    user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+    verified                Boolean?  @default(true)
+    failedVerificationCount Int?      @default(0)
+    lockedUntil             DateTime?
 
+    @@index([userId])
+    @@index([secret])
     @@map("twoFactor")
 }
 
@@ -168,6 +174,7 @@ model Invitation {
     email          String
     role           String?
     status         String
+    createdAt      DateTime     @default(now())
     expiresAt      DateTime
     inviterId      String
     user           User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)

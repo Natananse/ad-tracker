@@ -2,9 +2,7 @@
 
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
-import Underline from "@tiptap/extension-underline";
 import TextAlign from "@tiptap/extension-text-align";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { common, createLowlight } from "lowlight";
@@ -38,25 +36,50 @@ interface TiptapEditorProps {
 	onChange: (content: Record<string, unknown>) => void;
 }
 
+function ToolbarButton({
+	onClick,
+	isActive,
+	icon: Icon,
+	title,
+}: {
+	onClick: () => void;
+	isActive?: boolean;
+	icon: React.ComponentType<{ className?: string }>;
+	title: string;
+}) {
+	return (
+		<Button
+			type="button"
+			size="sm"
+			variant={isActive ? "primary" : "outline"}
+			onClick={onClick}
+			title={title}
+			className="h-8 w-8 p-0"
+		>
+			<Icon className="h-4 w-4" />
+		</Button>
+	);
+}
+
 export function TiptapEditor({ content, onChange }: TiptapEditorProps) {
 	const editor = useEditor({
+		immediatelyRender: false,
+		shouldRerenderOnTransaction: true,
 		extensions: [
 			StarterKit.configure({
 				codeBlock: false,
+				link: { openOnClick: false },
+				trailingNode: false,
 			}),
 			CodeBlockLowlight.configure({
 				lowlight,
 			}),
-			Link.configure({
-				openOnClick: false,
-			}),
 			Image,
-			Underline,
 			TextAlign.configure({
 				types: ["heading", "paragraph"],
 			}),
 		],
-		content,
+		content: Object.keys(content).length ? content : "",
 		onUpdate: ({ editor }) => {
 			onChange(editor.getJSON());
 		},
@@ -84,29 +107,6 @@ export function TiptapEditor({ content, onChange }: TiptapEditorProps) {
 				.run();
 		}
 	}
-
-	const ToolbarButton = ({
-		onClick,
-		isActive,
-		icon: Icon,
-		title,
-	}: {
-		onClick: () => void;
-		isActive?: boolean;
-		icon: React.ComponentType<{ className?: string }>;
-		title: string;
-	}) => (
-		<Button
-			type="button"
-			size="sm"
-			variant={isActive ? "primary" : "outline"}
-			onClick={onClick}
-			title={title}
-			className="h-8 w-8 p-0"
-		>
-			<Icon className="h-4 w-4" />
-		</Button>
-	);
 
 	return (
 		<div className="border rounded-lg overflow-hidden">

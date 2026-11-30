@@ -1,12 +1,5 @@
-import {
-	Container,
-	Font,
-	Head,
-	Html,
-	Section,
-	Tailwind,
-} from "@react-email/components";
 import React, { type PropsWithChildren } from "react";
+import { Container, Font, Head, Html, Section, Tailwind } from "react-email";
 import { Logo } from "./Logo";
 
 export default function Wrapper({ children }: PropsWithChildren) {

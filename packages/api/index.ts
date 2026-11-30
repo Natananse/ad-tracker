@@ -9,7 +9,6 @@ import { Scalar } from "@scalar/hono-api-reference";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
-import { logger as honoLogger } from "hono/logger";
 import { mergeOpenApiSchemas } from "./lib/openapi-schema";
 import { openApiHandler, rpcHandler } from "./orpc/handler";
 import { router } from "./orpc/router";
@@ -18,8 +17,17 @@ const reportBodyLimit = bodyLimit({ maxSize: 8 * 1024 * 1024 });
 
 export const app = new Hono()
 	.basePath("/api")
-	// Logger middleware
-	.use(honoLogger((message, ...rest) => logger.log(message, ...rest)))
+	.use(async (c, next) => {
+		const start = Date.now();
+		await next();
+		// Verification links carry credentials in both paths and query strings.
+		const path = c.req.path.startsWith("/api/auth/")
+			? "/api/auth/*"
+			: c.req.path;
+		logger.log(
+			`${c.req.method} ${path} ${c.res.status} ${Date.now() - start}ms`,
+		);
+	})
 	// Cors middleware
 	.use(
 		cors({

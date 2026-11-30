@@ -2,7 +2,7 @@
 
 ## Updated Dependencies (December 2024)
 
-All dependencies have been updated to their latest compatible versions with proper peer dependency resolution.
+This section records the starter's historical dependency choices. For the current application use the workspace manifests, overrides in `pnpm-workspace.yaml`, and resolved versions in `pnpm-lock.yaml`.
 
 ### Key Version Updates
 

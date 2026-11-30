@@ -12,7 +12,7 @@ export type TransactionIsolationLevel = z.infer<typeof TransactionIsolationLevel
 
 // File: UserScalarFieldEnum.schema.ts
 
-export const UserScalarFieldEnumSchema = z.enum(['id', 'name', 'email', 'emailVerified', 'image', 'createdAt', 'updatedAt', 'username', 'role', 'banned', 'banReason', 'banExpires', 'onboardingComplete', 'paymentsCustomerId', 'locale', 'twoFactorEnabled'])
+export const UserScalarFieldEnumSchema = z.enum(['id', 'name', 'email', 'emailVerified', 'image', 'createdAt', 'updatedAt', 'username', 'displayUsername', 'role', 'banned', 'banReason', 'banExpires', 'onboardingComplete', 'paymentsCustomerId', 'locale', 'twoFactorEnabled'])
 
 export type UserScalarFieldEnum = z.infer<typeof UserScalarFieldEnumSchema>;
 
@@ -42,7 +42,7 @@ export type PasskeyScalarFieldEnum = z.infer<typeof PasskeyScalarFieldEnumSchema
 
 // File: TwoFactorScalarFieldEnum.schema.ts
 
-export const TwoFactorScalarFieldEnumSchema = z.enum(['id', 'secret', 'backupCodes', 'userId'])
+export const TwoFactorScalarFieldEnumSchema = z.enum(['id', 'secret', 'backupCodes', 'userId', 'verified', 'failedVerificationCount', 'lockedUntil'])
 
 export type TwoFactorScalarFieldEnum = z.infer<typeof TwoFactorScalarFieldEnumSchema>;
 
@@ -60,7 +60,7 @@ export type MemberScalarFieldEnum = z.infer<typeof MemberScalarFieldEnumSchema>;
 
 // File: InvitationScalarFieldEnum.schema.ts
 
-export const InvitationScalarFieldEnumSchema = z.enum(['id', 'organizationId', 'email', 'role', 'status', 'expiresAt', 'inviterId'])
+export const InvitationScalarFieldEnumSchema = z.enum(['id', 'organizationId', 'email', 'role', 'status', 'createdAt', 'expiresAt', 'inviterId'])
 
 export type InvitationScalarFieldEnum = z.infer<typeof InvitationScalarFieldEnumSchema>;
 
@@ -159,6 +159,7 @@ export const UserSchema = z.object({
   createdAt: z.date(),
   updatedAt: z.date(),
   username: z.string().nullish(),
+  displayUsername: z.string().nullish(),
   role: z.string().nullish(),
   banned: z.boolean().nullish(),
   banReason: z.string().nullish(),
@@ -252,6 +253,9 @@ export const TwoFactorSchema = z.object({
   secret: z.string(),
   backupCodes: z.string(),
   userId: z.string(),
+  verified: z.boolean().default(true).nullish(),
+  failedVerificationCount: z.number().int().nullish(),
+  lockedUntil: z.date().nullish(),
 });
 
 export type TwoFactorType = z.infer<typeof TwoFactorSchema>;
@@ -293,6 +297,7 @@ export const InvitationSchema = z.object({
   email: z.string(),
   role: z.string().nullish(),
   status: z.string(),
+  createdAt: z.date(),
   expiresAt: z.date(),
   inviterId: z.string(),
 });

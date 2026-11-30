@@ -17,17 +17,17 @@
 		"@scalar/hono-api-reference": "^0.9.48",
 		"@sindresorhus/slugify": "^2.2.1",
 		"cookie": "^1.1.1",
-		"hono": "^4.12.34",
+		"hono": "^4.13.23",
 		"nanoid": "^5.1.16",
 		"openai": "^5.23.2",
 		"openapi-merge": "^1.3.3",
 		"use-intl": "^4.13.4",
-		"zod": "^4.4.3"
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.7",
 		"@repo/tsconfig": "workspace:*",
-		"@types/react": "^19.2.18",
+		"@types/react": "^19.3.3",
 		"encoding": "^0.1.14",
 		"typescript": "^7.0.2"
 	},

@@ -1,9 +1,10 @@
-import { Link, Text } from "@react-email/components";
 import React from "react";
+import { Link, Text } from "react-email";
 import { createTranslator } from "use-intl/core";
 import PrimaryButton from "../src/components/PrimaryButton";
 import Wrapper from "../src/components/Wrapper";
 import { defaultLocale, defaultTranslations } from "../src/util/translations";
+import { withPreviewProps } from "../src/util/with-preview-props";
 import type { BaseMailProps } from "../types";
 
 export function MagicLink({
@@ -45,4 +46,4 @@ MagicLink.PreviewProps = {
 	name: "John Doe",
 };
 
-export default MagicLink;
+export default withPreviewProps(MagicLink);
