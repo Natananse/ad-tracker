@@ -3,46 +3,66 @@ import { getAdapter } from "./registry";
 import { connectedReport, type DailySource } from "./report";
 import { workspaceKey } from "./types";
 
-export async function readConnectedReport(
+export type ReportAccount = {
+	id: string;
+	provider: string;
+	syncedThrough: Date | null;
+};
+
+type StoredDay = Omit<DailySource, "kind" | "clickLabel" | "campaignId"> & {
+	connectionId: string;
+	campaignId: string | null;
+};
+
+export async function readConnectedSources(
 	tx: Prisma.TransactionClient,
 	scope: CampaignReportScope,
+	knownAccounts?: ReportAccount[],
 ) {
-	const connections = await tx.connection.findMany({
-		where: { workspaceId: workspaceKey(scope) },
-		select: { provider: true, id: true, syncedThrough: true, days: true },
+	const workspaceId = workspaceKey(scope);
+	const accounts = knownAccounts ?? await tx.connection.findMany({
+		where: { workspaceId },
+		select: { id: true, provider: true, syncedThrough: true },
 		orderBy: { id: "asc" },
 	});
-	const days: DailySource[] = [];
-	for (const connection of connections) {
-		const adapter = getAdapter(connection.provider);
-		if (!adapter) {
-			continue;
-		}
-		for (const day of connection.days) {
-			days.push({
+	// Read the flat daily facts directly. float8 represents every supported safe integer exactly.
+	const days = accounts.length ? await tx.$queryRaw<StoredDay[]>`
+		SELECT d.connection_id AS "connectionId", d.campaign_id AS "campaignId",
+			d.date, d.currency, d.channel, d.campaign, d.orders,
+			d.sales::float8 AS sales, d.refunds::float8 AS refunds, d.clicks::float8 AS clicks,
+			d.spend::float8 AS spend, d.costs::float8 AS costs
+		FROM connection_day d JOIN connections c ON c.id = d.connection_id
+		WHERE c.workspace_id = ${workspaceId}
+		ORDER BY d.connection_id
+	` : [];
+	return { accounts, days };
+}
+
+export function resolveConnectedReport({
+	accounts,
+	days,
+}: Awaited<ReturnType<typeof readConnectedSources>>) {
+	const adapters = new Map(accounts.map((account) => [account.id, getAdapter(account.provider)]));
+	let hasOrderData = accounts.some(account => account.syncedThrough !== null && adapters.get(account.id)?.kind === "orders");
+	const sources: DailySource[] = [];
+	for (const day of days) {
+		const adapter = adapters.get(day.connectionId);
+		if (adapter) {
+			hasOrderData ||= adapter.kind === "orders";
+			sources.push({
 				...day,
 				kind: adapter.kind,
 				clickLabel: adapter.clickLabel,
 				campaignId: day.campaignId ?? undefined,
-				sales: Number(day.sales),
-				refunds: Number(day.refunds),
-				clicks: Number(day.clicks),
-				costs: day.costs === null ? null : Number(day.costs),
-				spend: day.spend === null ? null : Number(day.spend),
 			});
 		}
 	}
-	const hasOrderData = connections.some(
-		(connection) =>
-			getAdapter(connection.provider)?.kind === "orders" &&
-			(connection.syncedThrough !== null || connection.days.length > 0),
-	);
-	const rows = connectedReport(days, hasOrderData);
+	const rows = connectedReport(sources, hasOrderData);
 	return {
 		rows,
 		attributionSource: null,
 		revision: rows.length
-			? connections
+			? accounts
 					.map((c) => `${c.id}/${c.syncedThrough?.getTime() ?? 0}`)
 					.join("|")
 			: null,

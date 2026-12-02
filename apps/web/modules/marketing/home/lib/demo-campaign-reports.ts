@@ -41,3 +41,5 @@ export const demoCampaignReports = {
 	"first-click": demoReport("first-click"),
 	"last-click": demoReport("last-click"),
 };
+
+export type DemoCampaignReport = ReturnType<typeof demoReport>;

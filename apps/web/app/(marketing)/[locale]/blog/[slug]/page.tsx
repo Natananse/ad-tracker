@@ -11,6 +11,8 @@ interface BlogDetailPageProps {
 	params: Promise<{ locale: string; slug: string }>;
 }
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ params }: BlogDetailPageProps) {
 	const { slug } = await params;
 

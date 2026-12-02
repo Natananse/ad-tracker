@@ -1,6 +1,6 @@
 "use client";
 
-import { formatMoney } from "@saas/tracking/lib/campaign-report";
+import { formatMoney } from "@saas/tracking/lib/format-money";
 import {
 	CalendarDaysIcon,
 	Columns3Icon,
@@ -10,11 +10,7 @@ import {
 } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useId, useState } from "react";
-import {
-	demoCampaignReports,
-	demoCurrency,
-	demoWindowDays,
-} from "../lib/demo-campaign-reports";
+import type { DemoCampaignReport } from "../lib/demo-campaign-reports";
 import styles from "./CampaignComparison.module.css";
 
 const models = [
@@ -24,14 +20,22 @@ const models = [
 
 type ComparisonModel = (typeof models)[number]["value"];
 
-export function CampaignComparison() {
+export function CampaignComparison({
+	reports,
+	currency,
+	windowDays,
+}: {
+	reports: Record<ComparisonModel, DemoCampaignReport>;
+	currency: string;
+	windowDays: number;
+}) {
 	const locale = useLocale();
 	const modelName = useId();
 	const [model, setModel] = useState<ComparisonModel>("last-click");
-	const { campaigns } = demoCampaignReports[model];
+	const { campaigns } = reports[model];
 	const percent = new Intl.NumberFormat(locale, { style: "percent" });
 	const money = (value: number | null) =>
-		value === null ? "—" : formatMoney(value, demoCurrency, locale);
+		value === null ? "—" : formatMoney(value, currency, locale);
 
 	return (
 		<figure
@@ -67,7 +71,7 @@ export function CampaignComparison() {
 				</fieldset>
 				<span className={styles.window}>
 					<CalendarDaysIcon aria-hidden="true" />
-					{demoWindowDays}-day window
+					{windowDays}-day window
 				</span>
 			</div>
 			<table className={styles.table} aria-label="Campaign results">

@@ -26,13 +26,10 @@ export function ClientProviders({ children }: PropsWithChildren) {
 					defaultTheme={config.ui.defaultTheme}
 					themes={config.ui.enabledThemes}
 				>
-					<ApiClientProvider>
-						{children}
-
-						<Toaster position="top-right" />
-						<ConsentBanner />
-						<AnalyticsScript />
-					</ApiClientProvider>
+					{children}
+					<Toaster position="top-right" />
+					<ConsentBanner />
+					<AnalyticsScript />
 				</ThemeProvider>
 			</ProgressProvider>
 		</ApiClientProvider>

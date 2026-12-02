@@ -3,6 +3,7 @@ import { AuthWrapper } from "@saas/shared/components/AuthWrapper";
 import { Document } from "@shared/components/Document";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { PropsWithChildren } from "react";
 
 export default async function AuthLayout({ children }: PropsWithChildren) {
@@ -12,9 +13,11 @@ export default async function AuthLayout({ children }: PropsWithChildren) {
 	return (
 		<Document locale={locale}>
 			<NextIntlClientProvider messages={messages}>
-				<SessionProvider>
-					<AuthWrapper>{children}</AuthWrapper>
-				</SessionProvider>
+				<NuqsAdapter>
+					<SessionProvider>
+						<AuthWrapper>{children}</AuthWrapper>
+					</SessionProvider>
+				</NuqsAdapter>
 			</NextIntlClientProvider>
 		</Document>
 	);

@@ -127,6 +127,15 @@ export function AttributionFlow() {
 						<FlowWires direction="incoming" />
 						<div className={styles.hub}>
 							<div className={styles.hubMark}>
+								<img
+									className={styles.glass}
+									src="/images/attribution-glass.webp"
+									alt=""
+									width={384}
+									height={384}
+									loading="lazy"
+									decoding="async"
+								/>
 								<ChartNoAxesCombinedIcon aria-hidden="true" />
 							</div>
 							<span className={styles.hubName}>

@@ -4,15 +4,14 @@ import { config } from "@repo/config";
 import { getMessagesForLocale } from "@repo/i18n";
 import { getRequestConfig } from "next-intl/server";
 
-export default getRequestConfig(async ({ requestLocale }) => {
-	let locale = await requestLocale;
-
-	if (!locale) {
-		locale = await getUserLocale();
-	}
-
-	if (!(routing.locales.includes(locale) && config.i18n.enabled)) {
-		locale = routing.defaultLocale;
+export default getRequestConfig(async (request) => {
+	let locale: string = routing.defaultLocale;
+	if (config.i18n.enabled) {
+		const requested =
+			(await request.requestLocale) || (await getUserLocale());
+		if (routing.locales.includes(requested)) {
+			locale = requested;
+		}
 	}
 
 	return {

@@ -20,12 +20,11 @@ export default async function Layout({ children }: PropsWithChildren) {
 		redirect("/onboarding");
 	}
 
-	const organizations = await getOrganizationList();
-
 	if (
 		config.organizations.enable &&
 		config.organizations.requireOrganization
 	) {
+		const organizations = await getOrganizationList();
 		const organization =
 			organizations.find(
 				(org) => org.id === session?.session.activeOrganizationId,
@@ -46,7 +45,8 @@ export default async function Layout({ children }: PropsWithChildren) {
 		!hasFreePlan
 	) {
 		const organizationId = config.organizations.enable
-			? session?.session.activeOrganizationId || organizations?.at(0)?.id
+			? session.session.activeOrganizationId ||
+				(await getOrganizationList()).at(0)?.id
 			: undefined;
 
 		const [error, data] = await attemptAsync(() =>

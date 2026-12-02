@@ -1,7 +1,12 @@
 "use client";
 
 import Cookies from "js-cookie";
-import { createContext, useState } from "react";
+import {
+	createContext,
+	type PropsWithChildren,
+	useEffect,
+	useState,
+} from "react";
 
 export const ConsentContext = createContext<{
 	userHasConsented: boolean;
@@ -13,14 +18,11 @@ export const ConsentContext = createContext<{
 	declineCookies: () => {},
 });
 
-export function ConsentProvider({
-	children,
-	initialConsent,
-}: {
-	children: React.ReactNode;
-	initialConsent?: boolean;
-}) {
-	const [userHasConsented, setUserHasConsented] = useState(!!initialConsent);
+export function ConsentProvider({ children }: PropsWithChildren) {
+	const [userHasConsented, setUserHasConsented] = useState(false);
+	useEffect(() => {
+		setUserHasConsented(Cookies.get("consent") === "true");
+	}, []);
 
 	const allowCookies = () => {
 		Cookies.set("consent", "true", { expires: 30 });

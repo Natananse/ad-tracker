@@ -9,6 +9,8 @@ interface BlogListPageProps {
 	params: Promise<{ locale: string }>;
 }
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
 	title: "Blog",
 	description: "Read our latest blog posts and articles",

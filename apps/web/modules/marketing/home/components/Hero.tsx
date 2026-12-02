@@ -6,12 +6,23 @@ import {
 	WaypointsIcon,
 } from "lucide-react";
 import Link from "next/link";
+import {
+	demoCampaignReports,
+	demoCurrency,
+	demoReportDate,
+} from "../lib/demo-campaign-reports";
 import { CampaignPreview } from "./CampaignPreview";
 import styles from "./Hero.module.css";
 
 export function Hero() {
 	return (
 		<section className={styles.hero} aria-labelledby="home-title">
+			<link
+				rel="preload"
+				as="image"
+				href="/images/attribution-sky.webp"
+				fetchPriority="high"
+			/>
 			<div
 				className={styles.sky}
 				data-test="hero-sky"
@@ -62,7 +73,11 @@ export function Hero() {
 					</span>
 				</div>
 				<div className={styles.device}>
-					<CampaignPreview />
+					<CampaignPreview
+						report={demoCampaignReports["last-click"]}
+						currency={demoCurrency}
+						reportDate={demoReportDate}
+					/>
 				</div>
 			</div>
 		</section>

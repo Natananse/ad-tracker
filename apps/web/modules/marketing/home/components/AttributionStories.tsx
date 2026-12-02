@@ -2,6 +2,11 @@ import { LocaleLink } from "@i18n/routing";
 import example from "@repo/api/modules/tracking/attribution/example.json";
 import { config } from "@repo/config";
 import { ArrowUpRightIcon, DownloadIcon } from "lucide-react";
+import {
+	demoCampaignReports,
+	demoCurrency,
+	demoWindowDays,
+} from "../lib/demo-campaign-reports";
 import styles from "./AttributionStories.module.css";
 import { CampaignComparison } from "./CampaignComparison";
 import { ReportInputDiagram } from "./ReportInputDiagram";
@@ -59,7 +64,11 @@ export function AttributionStories() {
 					</LocaleLink>
 				</div>
 				<div className={styles.visual}>
-					<CampaignComparison />
+					<CampaignComparison
+						reports={demoCampaignReports}
+						currency={demoCurrency}
+						windowDays={demoWindowDays}
+					/>
 				</div>
 			</section>
 		</div>

@@ -1,10 +1,7 @@
 import "server-only";
 import { getAdapter } from "@repo/api/modules/connections/registry";
 import { workspaceKey } from "@repo/api/modules/connections/types";
-import {
-	readWorkspaceReport,
-	resolveWorkspaceReport,
-} from "@repo/api/modules/tracking/read-report";
+import { readWorkspaceReport, resolveWorkspaceReport } from "@repo/api/modules/tracking/read-report";
 import { workspaceAccess } from "@repo/api/modules/tracking/workspace-access";
 import { db } from "@repo/database";
 import { getSession } from "@saas/auth/lib/server";
@@ -42,6 +39,7 @@ export async function getDashboardData(
 				select: {
 					id: true,
 					provider: true,
+					syncedThrough: true,
 					accountName: true,
 					status: true,
 					requestedAt: true,
@@ -49,20 +47,19 @@ export async function getDashboardData(
 				},
 			});
 			const source = connections.length ? "connected" : "import";
-			const saved = await readWorkspaceReport(tx, scope, source);
+			const saved = await readWorkspaceReport(tx, scope, source, connections);
 			return { connections, saved, source, canEdit } as const;
 		},
 		{ isolationLevel: "RepeatableRead", timeout: 30_000 },
 	);
 	const report = resolveWorkspaceReport(saved);
 	const accounts = connections.map(
-		({ requestedAt, lastSyncedAt, ...account }) => ({
-			...account,
-			kind: getAdapter(account.provider)?.kind,
-			status:
-				account.status === "active" && requestedAt
-					? "syncing"
-					: account.status,
+		({ id, provider, accountName, status, requestedAt, lastSyncedAt }) => ({
+			id,
+			provider,
+			accountName,
+			kind: getAdapter(provider)?.kind,
+			status: status === "active" && requestedAt ? "syncing" : status,
 			lastSyncedAt: lastSyncedAt?.toISOString() ?? null,
 		}),
 	);

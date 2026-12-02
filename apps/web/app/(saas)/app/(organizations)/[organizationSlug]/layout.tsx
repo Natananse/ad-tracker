@@ -30,7 +30,7 @@ export default async function OrganizationLayout({
 		queryFn: () => organization,
 	});
 
-	if (config.users.enableBilling) {
+	if (config.organizations.enableBilling) {
 		await queryClient.prefetchQuery(
 			orpc.payments.listPurchases.queryOptions({
 				input: {

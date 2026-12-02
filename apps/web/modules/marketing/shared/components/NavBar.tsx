@@ -2,10 +2,10 @@
 
 import { LocaleLink, useLocalePathname } from "@i18n/routing";
 import { config } from "@repo/config";
-import { useSession } from "@saas/auth/hooks/use-session";
 import { ColorModeToggle } from "@shared/components/ColorModeToggle";
 import { LocaleSwitch } from "@shared/components/LocaleSwitch";
 import { Logo } from "@shared/components/Logo";
+import { useQuery } from "@tanstack/react-query";
 import {
 	Sheet,
 	SheetContent,
@@ -21,7 +21,24 @@ import styles from "./NavBar.module.css";
 
 export function NavBar() {
 	const t = useTranslations();
-	const { user } = useSession();
+	const { data: signedIn } = useQuery({
+		queryKey: ["user", "session", "signed-in"],
+		enabled: config.ui.saas.enabled,
+		queryFn: async ({ signal }) => {
+			const response = await fetch(
+				"/api/auth/get-session?disableCookieCache=true",
+				{
+					cache: "no-store",
+					signal,
+				},
+			);
+			if (!response.ok) {
+				throw new Error("Could not check sign-in status.");
+			}
+			const session = await response.json();
+			return Boolean(session?.user);
+		},
+	});
 	const pathname = useLocalePathname();
 	const [open, setOpen] = useState(false);
 	const [scrolled, setScrolled] = useState(false);
@@ -44,12 +61,12 @@ export function NavBar() {
 			? [{ href: "/contact", label: t("common.menu.contact") }]
 			: []),
 	];
-	const accountHref = user
+	const accountHref = signedIn
 		? "/app"
 		: config.auth.enableSignup
 			? "/auth/signup"
 			: "/auth/login";
-	const accountLabel = user
+	const accountLabel = signedIn
 		? t("common.menu.dashboard")
 		: config.auth.enableSignup
 			? "Get started"
@@ -100,7 +117,7 @@ export function NavBar() {
 					</div>
 					{config.ui.saas.enabled && (
 						<>
-							{!user && config.auth.enableSignup && (
+							{!signedIn && config.auth.enableSignup && (
 								<Link
 									href="/auth/login"
 									className={styles.login}
@@ -134,14 +151,17 @@ export function NavBar() {
 								))}
 								{config.ui.saas.enabled && (
 									<>
-										{!user && config.auth.enableSignup && (
-											<Link
-												href="/auth/login"
-												onClick={() => setOpen(false)}
-											>
-												{t("common.menu.login")}
-											</Link>
-										)}
+										{!signedIn &&
+											config.auth.enableSignup && (
+												<Link
+													href="/auth/login"
+													onClick={() =>
+														setOpen(false)
+													}
+												>
+													{t("common.menu.login")}
+												</Link>
+											)}
 										<Link
 											href={accountHref}
 											onClick={() => setOpen(false)}

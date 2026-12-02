@@ -14,6 +14,7 @@ import {
 	dashboardPeriod,
 } from "../lib/metrics";
 import { getDashboardData } from "../lib/server";
+import styles from "./Dashboard.module.scss";
 import { DashboardAccounts } from "./DashboardAccounts";
 import { DashboardPerformance } from "./DashboardPerformance";
 
@@ -50,6 +51,7 @@ export async function Dashboard({
 	const selected = example
 		? currencyMetrics(parseCampaignCsv(SAMPLE_CSV), "all")[0]
 		: (data.currencies.find((item) => item.currency === currency) ??
+			data.currencies.find((item) => item.campaigns.length > 0) ??
 			data.currencies[0]);
 	const path = organizationSlug
 		? `/app/${encodeURIComponent(organizationSlug)}`
@@ -68,15 +70,15 @@ export async function Dashboard({
 				: "Your connected accounts have no campaign activity for the synced dates.";
 		} else {
 			emptyMessage = data.canEdit
-				? "Your metrics will appear here when a store, ad account, or saved report supplies data."
+				? "Connect a store or ad account, or import a campaign report to see your performance here."
 				: "Your metrics will appear here when a workspace owner or admin adds campaign data.";
 		}
 	}
 	const WorkspaceIcon = organizationId ? Building2Icon : FolderIcon;
 
 	return (
-		<div className="min-w-0 space-y-6 sm:space-y-8">
-			<header className="flex flex-wrap items-end justify-between gap-4">
+		<div className={styles.dashboard}>
+			<header className={styles.header}>
 				<div className="min-w-0">
 					<p className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
 						<WorkspaceIcon
@@ -96,10 +98,10 @@ export async function Dashboard({
 						key={`${period}/${selected.currency}`}
 						action={path}
 						scroll={false}
-						className="flex flex-wrap items-center gap-2"
+						className={styles.filters}
 						aria-label="Dashboard filters"
 					>
-						<label className="flex h-9 items-center gap-2 rounded-lg border bg-card px-3">
+						<label>
 							<CalendarDaysIcon
 								aria-hidden="true"
 								className="size-4 text-muted-foreground"
@@ -108,7 +110,6 @@ export async function Dashboard({
 							<select
 								name="period"
 								defaultValue={period}
-								className="bg-card text-sm"
 							>
 								{Object.entries(periods).map(([key, label]) => (
 									<option key={key} value={key}>
@@ -117,12 +118,11 @@ export async function Dashboard({
 								))}
 							</select>
 						</label>
-						<label className="flex h-9 items-center rounded-lg border bg-card px-2.5">
+						<label>
 							<span className="sr-only">Currency</span>
 							<select
 								name="currency"
 								defaultValue={selected.currency}
-								className="bg-card text-sm"
 							>
 								{data.currencies.map((item) => (
 									<option key={item.currency}>
@@ -137,7 +137,6 @@ export async function Dashboard({
 					</Form>
 				)}
 			</header>
-			{data.canEdit && <TrackingLinkForm />}
 			<DashboardPerformance
 				metrics={selected}
 				hasOrderData={hasActivity && (example || data.hasOrderData)}
@@ -148,16 +147,11 @@ export async function Dashboard({
 				emptyMessage={emptyMessage}
 				actions={
 					example ? (
-						<Button
-							asChild
-							className="mt-3"
-							size="sm"
-							variant="outline"
-						>
+						<Button asChild size="sm" variant="outline">
 							<Link href={path}>Exit example</Link>
 						</Button>
 					) : !hasActivity ? (
-						<div className="mt-3 flex flex-wrap gap-2">
+						<div className={styles.actions}>
 							{selected && (
 								<Button asChild size="sm" variant="primary">
 									<Link
@@ -173,19 +167,7 @@ export async function Dashboard({
 									</Link>
 								</Button>
 							)}
-							{emptyWorkspace && (
-								<Button asChild size="sm" variant="primary">
-									<Link
-										href={{
-											pathname: path,
-											query: { example: "1" },
-										}}
-									>
-										View example dashboard
-									</Link>
-								</Button>
-							)}
-							<Button asChild size="sm" variant="outline">
+							<Button asChild size="sm" variant={selected ? "outline" : "primary"}>
 								<Link
 									href={`${reportPath}#report-connections-title`}
 								>
@@ -203,10 +185,23 @@ export async function Dashboard({
 									</Link>
 								</Button>
 							)}
+							{emptyWorkspace && (
+								<Button asChild size="sm" variant="link">
+									<Link
+										href={{
+											pathname: path,
+											query: { example: "1" },
+										}}
+									>
+										View example dashboard
+									</Link>
+								</Button>
+							)}
 						</div>
 					) : undefined
 				}
 			/>
+			{data.canEdit && <TrackingLinkForm />}
 			<DashboardAccounts
 				accounts={data.accounts}
 				canEdit={data.canEdit}

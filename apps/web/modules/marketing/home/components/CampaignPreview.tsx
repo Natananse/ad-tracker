@@ -2,7 +2,7 @@
 
 import { LocaleLink } from "@i18n/routing";
 import { config } from "@repo/config";
-import { formatMoney } from "@saas/tracking/lib/campaign-report";
+import { formatMoney } from "@saas/tracking/lib/format-money";
 import {
 	ArrowUpRightIcon,
 	BarChart3Icon,
@@ -14,33 +14,35 @@ import {
 } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useState } from "react";
-import {
-	demoCampaignReports,
-	demoCurrency,
-	demoReportDate,
-} from "../lib/demo-campaign-reports";
+import type { DemoCampaignReport } from "../lib/demo-campaign-reports";
 import styles from "./CampaignPreview.module.css";
 
-const { campaigns, overview } = demoCampaignReports["last-click"];
 const categories = [
 	{ key: "sales", label: "Sales" },
 	{ key: "netRevenue", label: "Net sales" },
 	{ key: "costs", label: "Costs" },
 	{ key: "spend", label: "Ad spend" },
 ] as const;
-const chartMaximum = Math.max(
-	1,
-	...campaigns.flatMap((campaign) =>
-		categories.map(({ key }) => campaign[key] ?? 0),
-	),
-);
-
-export function CampaignPreview() {
+export function CampaignPreview({
+	report: { campaigns, overview },
+	currency,
+	reportDate,
+}: {
+	report: DemoCampaignReport;
+	currency: string;
+	reportDate: string;
+}) {
 	const locale = useLocale();
 	const [view, setView] = useState<"returns" | "costs">("returns");
 	const money = (value: number | null) =>
-		value === null ? "—" : formatMoney(value, demoCurrency, locale);
+		value === null ? "—" : formatMoney(value, currency, locale);
 	const isReturns = view === "returns";
+	const chartMaximum = Math.max(
+		1,
+		...campaigns.flatMap((campaign) =>
+			categories.map(({ key }) => campaign[key] ?? 0),
+		),
+	);
 	return (
 		<div className={styles.window} data-test="campaign-preview">
 			<div className={styles.toolbar}>
@@ -94,12 +96,12 @@ export function CampaignPreview() {
 				>
 					<div className={styles.heading}>
 						<h2>Campaign overview</h2>
-						<time dateTime={demoReportDate}>
+						<time dateTime={reportDate}>
 							<CalendarDaysIcon size={13} aria-hidden="true" />
 							{new Intl.DateTimeFormat(locale, {
 								dateStyle: "medium",
 								timeZone: "UTC",
-							}).format(new Date(demoReportDate))}
+							}).format(new Date(reportDate))}
 						</time>
 					</div>
 					<div className={styles.summary}>
@@ -162,7 +164,7 @@ export function CampaignPreview() {
 								{isReturns
 									? "Campaign returns"
 									: "Campaign costs"}{" "}
-								in {demoCurrency}
+								in {currency}
 							</caption>
 							<thead>
 								<tr>
