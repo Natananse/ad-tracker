@@ -77,7 +77,10 @@ export function OrganizationSelect({
 						{workspaceName}
 					</span>
 					{!isCollapsed && (
-						<span className="hidden shrink-0 xl:inline-flex">
+						<span
+							data-workspace-plan
+							className="hidden shrink-0 xl:inline-flex"
+						>
 							{activeOrganization
 								? config.organizations.enableBilling && (
 										<ActivePlanBadge

@@ -7,9 +7,10 @@ import {
 	connectionStatusLabel,
 	providerName,
 } from "@saas/tracking/lib/connection-labels";
-import { PlugIcon } from "lucide-react";
+import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
 import type { DashboardData } from "../lib/server";
+import styles from "./Dashboard.module.scss";
 
 export function DashboardAccounts({
 	accounts,
@@ -31,64 +32,60 @@ export function DashboardAccounts({
 	return (
 		<section
 			aria-labelledby="dashboard-accounts"
-			className="rounded-2xl border bg-card p-5 sm:p-6"
+			className={styles.accounts}
 		>
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h2
-					id="dashboard-accounts"
-					className="flex items-center gap-2 text-lg font-semibold tracking-tight"
-				>
-					<PlugIcon
-						aria-hidden="true"
-						className="size-5 text-teal-700 dark:text-teal-300"
-					/>
-					Connected accounts
-				</h2>
-				<Link
-					href={`${reportPath}#report-connections-title`}
-					className="text-sm font-medium text-primary hover:underline"
-				>
+			<header>
+				<h2 id="dashboard-accounts">Connected accounts</h2>
+				<Link href={`${reportPath}#report-connections-title`}>
 					{canEdit ? "Manage connections" : "View connections"}
+					<ArrowUpRightIcon size={14} aria-hidden="true" />
 				</Link>
-			</div>
-			<dl className="mt-3 divide-y text-sm">
-				{Array.from(providers, (provider) => {
-					const saved = grouped.get(provider);
-					const adapter = getAdapter(provider);
-					const setup = adapter && providerSetup(adapter);
-					const setupMessage =
-						setup && !setup.available ? setup.message : null;
-					return (
-						<div
-							key={provider}
-							className="grid gap-x-4 gap-y-1 py-2.5 last:pb-0 sm:grid-cols-[9rem_minmax(0,1fr)]"
-						>
-							<dt className="font-medium">
-								{providerName(provider)}
-							</dt>
-							<dd className="min-w-0 space-y-1.5">
-								{saved && (
-									<ul className="space-y-2">
-										{saved.map((account) => (
-											<AccountRow
-												key={account.id}
-												account={account}
-												format={format}
-											/>
-										))}
-									</ul>
-								)}
-								{(setupMessage || !saved) && (
-									<p className="text-muted-foreground">
-										{setupMessage ??
-											"No connected accounts"}
-									</p>
-								)}
-							</dd>
-						</div>
-					);
-				})}
-			</dl>
+			</header>
+			<details open={accounts.length > 0}>
+				<summary>
+					{accounts.length.toLocaleString(locale)}{" "}
+					{accounts.length === 1 ? "account" : "accounts"} connected ·
+					View provider status
+				</summary>
+				<dl className={styles.providerList}>
+					{Array.from(providers, (provider) => {
+						const saved = grouped.get(provider);
+						const adapter = getAdapter(provider);
+						const setup = adapter && providerSetup(adapter);
+						const setupMessage =
+							setup && !setup.available ? setup.message : null;
+						return (
+							<div
+								key={provider}
+								className="grid gap-x-4 gap-y-1 py-2.5 last:pb-0 sm:grid-cols-[9rem_minmax(0,1fr)]"
+							>
+								<dt className="font-medium">
+									{providerName(provider)}
+								</dt>
+								<dd className="min-w-0 space-y-1.5">
+									{saved && (
+										<ul className="space-y-2">
+											{saved.map((account) => (
+												<AccountRow
+													key={account.id}
+													account={account}
+													format={format}
+												/>
+											))}
+										</ul>
+									)}
+									{(setupMessage || !saved) && (
+										<p className="text-muted-foreground">
+											{setupMessage ??
+												"No connected accounts"}
+										</p>
+									)}
+								</dd>
+							</div>
+						);
+					})}
+				</dl>
+			</details>
 		</section>
 	);
 }

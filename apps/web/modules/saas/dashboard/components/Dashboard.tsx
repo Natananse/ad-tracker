@@ -1,13 +1,18 @@
 import { TrackingLinkForm } from "@saas/tracking/components/TrackingLinkForm";
-import {
-	parseCampaignCsv,
-	SAMPLE_CSV,
-} from "@saas/tracking/lib/campaign-report";
+import { parseCampaignCsv } from "@saas/tracking/lib/campaign-report";
 import { Button } from "@ui/components/button";
-import { Building2Icon, CalendarDaysIcon, FolderIcon } from "lucide-react";
+import {
+	ArrowUpRightIcon,
+	Building2Icon,
+	CalendarDaysIcon,
+	FolderIcon,
+	LogOutIcon,
+} from "lucide-react";
+import { Instrument_Serif } from "next/font/google";
 import Form from "next/form";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
+import { dashboardExampleCsv } from "../lib/example";
 import {
 	currencyMetrics,
 	type DashboardPeriod,
@@ -17,6 +22,20 @@ import { getDashboardData } from "../lib/server";
 import styles from "./Dashboard.module.scss";
 import { DashboardAccounts } from "./DashboardAccounts";
 import { DashboardPerformance } from "./DashboardPerformance";
+
+const headline = Instrument_Serif({
+	weight: "400",
+	style: ["normal", "italic"],
+	subsets: ["latin"],
+	variable: "--dashboard-headline",
+	display: "swap",
+});
+
+const sourceLabels = {
+	connected: "Connected accounts",
+	import: "Saved import",
+	example: "Example data",
+};
 
 const periods: Record<DashboardPeriod, string> = {
 	all: "All time",
@@ -49,7 +68,7 @@ export async function Dashboard({
 	const emptyWorkspace = !data.accounts.length && !data.currencies.length;
 	const example = emptyWorkspace && requestedExample;
 	const selected = example
-		? currencyMetrics(parseCampaignCsv(SAMPLE_CSV), "all")[0]
+		? currencyMetrics(parseCampaignCsv(dashboardExampleCsv), "all")[0]
 		: (data.currencies.find((item) => item.currency === currency) ??
 			data.currencies.find((item) => item.campaigns.length > 0) ??
 			data.currencies[0]);
@@ -75,23 +94,71 @@ export async function Dashboard({
 		}
 	}
 	const WorkspaceIcon = organizationId ? Building2Icon : FolderIcon;
+	const firstDate = selected?.trend[0]?.date;
+	const lastDate = selected?.trend.at(-1)?.date;
+	const dates = new Intl.DateTimeFormat(locale, {
+		dateStyle: "medium",
+		timeZone: "UTC",
+	});
+	const source = example ? "example" : data.source;
 
 	return (
-		<div className={styles.dashboard}>
-			<header className={styles.header}>
-				<div className="min-w-0">
-					<p className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
-						<WorkspaceIcon
-							aria-hidden="true"
-							className="size-4 shrink-0"
-						/>
-						<span className="break-words">
-							{organizationName ?? "Personal workspace"}
+		<div className={`${styles.dashboard} ${headline.variable}`}>
+			<div className={styles.contextBar}>
+				<div className={styles.workspace}>
+					<WorkspaceIcon size={15} aria-hidden="true" />
+					<span>{organizationName ?? "Personal workspace"}</span>
+					<span className={styles.slash} aria-hidden="true">
+						/
+					</span>
+					<span>Dashboard</span>
+				</div>
+				{(selected || data.accounts.length > 0) && (
+					<div className={styles.sourceControls}>
+						<span className={styles.source} data-example={example}>
+							{sourceLabels[source]}
 						</span>
-					</p>
-					<h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-						Dashboard
+						{example ? (
+							<Link href={path}>
+								Exit example{" "}
+								<LogOutIcon aria-hidden="true" size={14} />
+							</Link>
+						) : (
+							<Link href={reportPath}>
+								Open report{" "}
+								<ArrowUpRightIcon
+									aria-hidden="true"
+									size={15}
+								/>
+							</Link>
+						)}
+					</div>
+				)}
+			</div>
+			<header className={styles.header}>
+				<div>
+					<h1>
+						Campaign <em>overview</em>
 					</h1>
+					{firstDate && lastDate && selected && (
+						<p className={styles.period}>
+							<CalendarDaysIcon size={14} aria-hidden="true" />
+							<span>
+								{dates.formatRange(
+									new Date(firstDate),
+									new Date(lastDate),
+								)}
+							</span>
+							<span className={styles.unit}>
+								{selected.currency}
+							</span>
+							<span>
+								{selected.trend.length.toLocaleString(locale)}{" "}
+								reporting{" "}
+								{selected.trend.length === 1 ? "day" : "days"}
+							</span>
+						</p>
+					)}
 				</div>
 				{selected && !example && (
 					<Form
@@ -107,10 +174,7 @@ export async function Dashboard({
 								className="size-4 text-muted-foreground"
 							/>
 							<span className="sr-only">Date range</span>
-							<select
-								name="period"
-								defaultValue={period}
-							>
+							<select name="period" defaultValue={period}>
 								{Object.entries(periods).map(([key, label]) => (
 									<option key={key} value={key}>
 										{label}
@@ -143,14 +207,9 @@ export async function Dashboard({
 				hasSpendData={hasActivity && (example || data.hasSpendData)}
 				source={example ? "example" : data.source}
 				locale={locale}
-				reportPath={reportPath}
 				emptyMessage={emptyMessage}
 				actions={
-					example ? (
-						<Button asChild size="sm" variant="outline">
-							<Link href={path}>Exit example</Link>
-						</Button>
-					) : !hasActivity ? (
+					!hasActivity ? (
 						<div className={styles.actions}>
 							{selected && (
 								<Button asChild size="sm" variant="primary">
@@ -167,7 +226,11 @@ export async function Dashboard({
 									</Link>
 								</Button>
 							)}
-							<Button asChild size="sm" variant={selected ? "outline" : "primary"}>
+							<Button
+								asChild
+								size="sm"
+								variant={selected ? "outline" : "primary"}
+							>
 								<Link
 									href={`${reportPath}#report-connections-title`}
 								>
@@ -201,13 +264,17 @@ export async function Dashboard({
 					) : undefined
 				}
 			/>
-			{data.canEdit && <TrackingLinkForm />}
 			<DashboardAccounts
 				accounts={data.accounts}
 				canEdit={data.canEdit}
 				reportPath={reportPath}
 				locale={locale}
 			/>
+			{data.canEdit && (
+				<div className={styles.trackingTool}>
+					<TrackingLinkForm />
+				</div>
+			)}
 		</div>
 	);
 }

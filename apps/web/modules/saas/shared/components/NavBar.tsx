@@ -11,7 +11,6 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@ui/components/dropdown-menu";
-import { cn } from "@ui/lib";
 import {
 	BotMessageSquareIcon,
 	ChartColumnIcon,
@@ -26,6 +25,7 @@ import {
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import styles from "./AppShell.module.scss";
 
 export function NavBar({
 	collapsed,
@@ -79,62 +79,36 @@ export function NavBar({
 	return (
 		<nav
 			aria-label={t("workspaceNavigation")}
-			className={cn(
-				"border-b bg-card",
-				rail &&
-					"md:sticky md:top-0 md:h-dvh md:flex-none md:overflow-y-auto md:border-r md:border-b-0",
-				rail && (compact ? "md:w-[4.5rem]" : "md:w-[17rem]"),
-			)}
+			className={styles.nav}
+			data-layout={rail ? "rail" : "bar"}
+			data-collapsed={compact}
 		>
-			<div
-				className={cn(
-					"mx-auto flex max-w-[90rem] flex-wrap items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-5",
-					rail &&
-						"md:h-full md:flex-nowrap md:flex-col md:items-stretch md:px-3 md:py-5",
-				)}
-			>
+			<div className={styles.navInner}>
 				<Link
 					href={base}
 					aria-label={config.appName}
-					className={cn(
-						"flex shrink-0 items-center rounded-md focus-visible:outline-2 focus-visible:outline-ring",
-						rail && "md:mb-3 md:self-start md:px-1",
-						compact && "md:self-center md:px-0",
-					)}
+					className={styles.brand}
 				>
-					<Logo
-						className={cn(
-							"max-sm:[&>span:last-child]:sr-only",
-							compact && "md:[&>span:last-child]:sr-only",
-						)}
-					/>
+					<Logo className={styles.wordmark} />
 				</Link>
 
 				{config.organizations.enable &&
 					!config.organizations.hideOrganization && (
 						<OrganizationSelect
-							className={cn(
-								"mr-auto min-w-0 max-w-60 flex-1",
-								rail && "md:mr-0 md:max-w-none md:flex-none",
-							)}
+							className={styles.workspace}
 							isCollapsed={compact}
 						/>
 					)}
 
-				<ul
-					className={cn(
-						"hidden md:order-last md:flex md:w-full md:flex-wrap md:gap-1",
-						rail && "md:order-none md:mt-3 md:flex-col",
-					)}
-				>
+				<ul className={styles.destinations}>
 					{items.map(({ href, label, icon: Icon }) => (
 						<li
 							key={href}
-							className={cn(
-								rail &&
-									href === `${base}/chatbot` &&
-									"mt-3 border-t pt-3",
-							)}
+							className={
+								href === `${base}/chatbot`
+									? styles.subgroup
+									: undefined
+							}
 						>
 							<Link
 								href={href}
@@ -142,13 +116,11 @@ export function NavBar({
 									isActive(href) ? "page" : undefined
 								}
 								title={compact ? label : undefined}
-								className={cn(
-									"flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-indigo-50 aria-[current=page]:text-indigo-800 dark:aria-[current=page]:bg-indigo-400/15 dark:aria-[current=page]:text-indigo-200",
-									compact && "justify-center px-1",
-								)}
+								className={styles.destination}
 							>
 								<Icon
-									className="size-[1.05rem] shrink-0"
+									size={18}
+									strokeWidth={1.7}
 									aria-hidden="true"
 								/>
 								<span
@@ -161,13 +133,13 @@ export function NavBar({
 					))}
 				</ul>
 
-				<div className="ml-auto flex md:hidden">
+				<div className={styles.mobileMenu}>
 					<DropdownMenu>
 						<DropdownMenuTrigger
 							aria-label={t("workspaceNavigation")}
-							className="grid size-10 place-items-center rounded-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+							className={styles.menuTrigger}
 						>
-							<MenuIcon className="size-5" aria-hidden="true" />
+							<MenuIcon size={20} aria-hidden="true" />
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
 							{items.map(({ href, label, icon: Icon }) => (
@@ -196,28 +168,18 @@ export function NavBar({
 						type="button"
 						onClick={onToggle}
 						aria-label={toggleLabel}
+						aria-expanded={!compact}
 						title={toggleLabel}
-						className={cn(
-							"mt-auto hidden min-h-10 items-center gap-2.5 rounded-lg px-3 text-xs font-medium text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring md:flex",
-							compact && "justify-center px-0",
-						)}
+						className={styles.collapse}
 					>
-						<ToggleIcon
-							className="size-4 shrink-0"
-							aria-hidden="true"
-						/>
+						<ToggleIcon size={17} aria-hidden="true" />
 						<span className={compact ? "sr-only" : undefined}>
 							{toggleLabel}
 						</span>
 					</button>
 				)}
 
-				<div
-					className={cn(
-						"shrink-0",
-						rail ? "md:border-t md:pt-3" : "md:ml-auto",
-					)}
-				>
+				<div className={styles.account}>
 					<UserMenu showUserName={rail && !compact} />
 				</div>
 			</div>
