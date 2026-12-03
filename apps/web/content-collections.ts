@@ -37,7 +37,7 @@ const posts = defineCollection({
 		authorName: z.string(),
 		authorImage: z.string().optional(),
 		authorLink: z.string().optional(),
-		excerpt: z.tring().optional(),
+		excerpt: z.string().optional(),
 		tags: z.array(z.string()),
 		published: z.boolean(),
 		content: z.string(),
