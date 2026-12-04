@@ -12,8 +12,10 @@ import {
 	ChevronDownIcon,
 	ChevronLeftIcon,
 	ChevronRightIcon,
+	SearchIcon,
+	XIcon,
 } from "lucide-react";
-import { type ComponentProps, useId, useMemo, useState } from "react";
+import { type ComponentProps, useId, useMemo, useRef, useState } from "react";
 import styles from "./DashboardCampaigns.module.scss";
 
 export function DashboardCampaigns({
@@ -27,6 +29,8 @@ export function DashboardCampaigns({
 	const [preferredMetric, setPreferredMetric] =
 		useState<ChartMetric>(initialRankBy);
 	const [page, setPage] = useState(0);
+	const [query, setQuery] = useState("");
+	const searchInput = useRef<HTMLInputElement>(null);
 	const availableMetrics = useMemo(
 		() =>
 			chartMetrics.filter(({ key }) =>
@@ -39,7 +43,7 @@ export function DashboardCampaigns({
 		: availableMetrics[0]?.key;
 	const ranked = useMemo(() => {
 		const byName = new Intl.Collator(locale);
-		return [...summaries].sort((a, b) => {
+		const sorted = [...summaries].sort((a, b) => {
 			if (rankBy) {
 				const first = a[rankBy] ?? Number.NEGATIVE_INFINITY;
 				const second = b[rankBy] ?? Number.NEGATIVE_INFINITY;
@@ -52,17 +56,36 @@ export function DashboardCampaigns({
 				byName.compare(a.channel, b.channel)
 			);
 		});
+		return sorted.map((row, index) => ({ row, rank: index + 1 }));
 	}, [summaries, locale, rankBy]);
 
+	const term = query.trim().toLocaleLowerCase(locale);
+	const matches = useMemo(
+		() =>
+			term
+				? ranked.filter(
+						({ row }) =>
+							row.campaign
+								.toLocaleLowerCase(locale)
+								.includes(term) ||
+							row.channel
+								.toLocaleLowerCase(locale)
+								.includes(term),
+					)
+				: ranked,
+		[ranked, locale, term],
+	);
 	if (!ranked.length) {
 		return null;
 	}
 
-	const biggest = rankBy ? Math.max(0, ranked[0][rankBy] ?? 0) : 0;
+	const biggest = rankBy ? Math.max(0, ranked[0].row[rankBy] ?? 0) : 0;
 	const smallest = rankBy
 		? Math.min(
 				0,
-				ranked.findLast((row) => row[rankBy] !== null)?.[rankBy] ?? 0,
+				ranked.findLast(({ row }) => row[rankBy] !== null)?.row[
+					rankBy
+				] ?? 0,
 			)
 		: 0;
 	const range = biggest - smallest;
@@ -70,10 +93,10 @@ export function DashboardCampaigns({
 		ranked.length,
 		Math.max(1, Math.floor(campaignsPerPage) || 1),
 	);
-	const lastPage = Math.ceil(ranked.length / pageSize) - 1;
+	const lastPage = Math.max(0, Math.ceil(matches.length / pageSize) - 1);
 	const currentPage = Math.min(page, lastPage);
 	const start = currentPage * pageSize;
-	const rows = ranked.slice(start, start + pageSize);
+	const rows = matches.slice(start, start + pageSize);
 
 	return (
 		<section aria-labelledby={titleId} className={styles.ledger}>
@@ -82,35 +105,65 @@ export function DashboardCampaigns({
 					<h2 id={titleId}>
 						{rankBy ? "Campaign rankings" : "Campaign totals"}
 					</h2>
-					<p>
+					<p role="status">
+						{term && `${matches.length.toLocaleString(locale)} of `}
 						{ranked.length.toLocaleString(locale)}{" "}
 						{ranked.length === 1 ? "campaign" : "campaigns"} ·{" "}
 						{currency}
 					</p>
 				</div>
-				{rankBy && (
-					<label className={styles.sort}>
-						<span>Rank by</span>
-						<span className={styles.select}>
-							<select
-								value={rankBy}
-								onChange={(event) => {
-									setPreferredMetric(
-										event.target.value as ChartMetric,
-									);
+				<div className={styles.controls}>
+					<div className={styles.search}>
+						<SearchIcon size={15} aria-hidden="true" />
+						<input
+							ref={searchInput}
+							type="search"
+							aria-label="Search campaigns"
+							placeholder="Search by name or channel"
+							value={query}
+							onChange={(event) => {
+								setQuery(event.target.value);
+								setPage(0);
+							}}
+						/>
+						{query && (
+							<button
+								type="button"
+								aria-label="Clear search"
+								onClick={() => {
+									setQuery("");
 									setPage(0);
+									searchInput.current?.focus();
 								}}
 							>
-								{availableMetrics.map(({ key, label }) => (
-									<option key={key} value={key}>
-										{label}
-									</option>
-								))}
-							</select>
-							<ChevronDownIcon size={13} aria-hidden="true" />
-						</span>
-					</label>
-				)}
+								<XIcon size={15} aria-hidden="true" />
+							</button>
+						)}
+					</div>
+					{rankBy && (
+						<label className={styles.sort}>
+							<span>Rank by</span>
+							<span className={styles.select}>
+								<select
+									value={rankBy}
+									onChange={(event) => {
+										setPreferredMetric(
+											event.target.value as ChartMetric,
+										);
+										setPage(0);
+									}}
+								>
+									{availableMetrics.map(({ key, label }) => (
+										<option key={key} value={key}>
+											{label}
+										</option>
+									))}
+								</select>
+								<ChevronDownIcon size={13} aria-hidden="true" />
+							</span>
+						</label>
+					)}
+				</div>
 			</header>
 			<table
 				className={styles.table}
@@ -149,11 +202,21 @@ export function DashboardCampaigns({
 					</tr>
 				</thead>
 				<tbody>
-					{rows.map((row, index) => (
+					{!rows.length && (
+						<tr>
+							<td
+								colSpan={chartMetrics.length + 2}
+								className={styles.empty}
+							>
+								No campaigns match your search.
+							</td>
+						</tr>
+					)}
+					{rows.map(({ row, rank }) => (
 						<tr key={JSON.stringify([row.channel, row.campaign])}>
 							<td className={styles.rank}>
 								{rankBy && row[rankBy] !== null ? (
-									(start + index + 1).toLocaleString(locale, {
+									rank.toLocaleString(locale, {
 										minimumIntegerDigits: 2,
 									})
 								) : (
@@ -241,7 +304,7 @@ export function DashboardCampaigns({
 					<span role="status">
 						{(start + 1).toLocaleString(locale)}–
 						{(start + rows.length).toLocaleString(locale)} of{" "}
-						{ranked.length.toLocaleString(locale)}
+						{matches.length.toLocaleString(locale)}
 					</span>
 					<div>
 						<button

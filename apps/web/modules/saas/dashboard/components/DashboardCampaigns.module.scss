@@ -25,6 +25,8 @@
 }
 
 .header,
+.controls,
+.search,
 .sort,
 .footer,
 .footer > div {
@@ -57,6 +59,49 @@
 	margin-block-start: 0.375rem;
 }
 
+.controls {
+	max-inline-size: 100%;
+	flex-wrap: wrap;
+	gap: 0.5rem 0.75rem;
+}
+
+.search {
+	position: relative;
+	inline-size: 15rem;
+	max-inline-size: 100%;
+
+	> svg {
+		position: absolute;
+		inset-inline-start: 0.65rem;
+		color: var(--ledger-muted);
+		pointer-events: none;
+	}
+
+	input {
+		inline-size: 100%;
+		min-height: 2.25rem;
+		border: 1px solid var(--ledger-rule);
+		border-radius: 0.25rem;
+		padding-inline: 2rem;
+		background: var(--ledger-paper);
+		color: var(--ledger-ink);
+		font-size: 0.8125rem;
+
+		&::placeholder { color: var(--ledger-muted); }
+		&::-webkit-search-cancel-button { display: none; }
+	}
+
+	button {
+		position: absolute;
+		inset-inline-end: 0.25rem;
+		display: grid;
+		place-items: center;
+		inline-size: 1.75rem;
+		block-size: 1.75rem;
+		cursor: pointer;
+	}
+}
+
 .sort {
 	gap: 0.5rem;
 }
@@ -86,7 +131,7 @@
 	}
 }
 
-.ledger :is(select, button):focus-visible {
+.ledger :is(input, select, button):focus-visible {
 	outline: 2px solid var(--ledger-ink);
 	outline-offset: 2px;
 }
@@ -160,6 +205,13 @@
 .amount {
 	font-variant-numeric: tabular-nums;
 	font-family: var(--ledger-mono);
+}
+
+.empty {
+	grid-column: 1 / -1;
+	color: var(--ledger-muted);
+	text-align: center;
+	font-size: 0.875rem;
 }
 
 .rank {
