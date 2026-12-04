@@ -11,11 +11,11 @@
 		"use-intl": "^4.13.4"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.7",
-		"@react-email/ui": "6.11.17",
+		"@biomejs/biome": "^2.6.9",
+		"@react-email/ui": "6.11.18",
 		"@repo/tsconfig": "workspace:*",
 		"@tailwindcss/line-clamp": "^0.4.4",
-		"@types/node": "^26.6.6",
+		"@types/node": "^26.6.11",
 		"@types/nodemailer": "^8.0.2",
 		"@types/react": "^19.3.3"
 	},
