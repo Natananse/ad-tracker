@@ -24,6 +24,7 @@ A weekly campaign report that answers **“After refunds, product costs, fulfill
 | [Pricing and unit economics](06-pricing-and-unit-economics.md) | What a merchant would pay under each proposed band and what could make it unprofitable |
 | [Delivery and validation](07-roadmap-and-validation.md) | How to sequence the pilot and decide whether to invest further |
 | [Sources and open questions](08-sources-and-open-questions.md) | Which commercial and technical assumptions still need direct verification |
+| [Market strategy, attribution and rebrand](09-market-strategy-attribution-and-rebrand.md) | Which buyer to pilot with, what the connected product still needs, and which names passed a .com registry check |
 
 The vendor briefs link individual workflow and pricing observations to public sources. [Augora AI](research/augora.md) · [Triple Whale](research/triple-whale.md) · [HYROS](research/hyros.md)
 
