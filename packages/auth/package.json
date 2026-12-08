@@ -9,7 +9,7 @@
 		"@repo/payments": "workspace:*",
 		"@repo/utils": "workspace:*",
 		"better-auth": "1.7.29",
-		"cookie": "^1.1.1"
+		"cookie": "^2.0.2"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.7",
