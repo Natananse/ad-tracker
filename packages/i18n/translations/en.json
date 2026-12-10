@@ -463,6 +463,7 @@
 	"pricing": {
 		"billingPeriod": "Billing period",
 		"checkoutError": "Couldn’t open checkout. Please try again.",
+		"checkoutProviderAuthError": "The payment provider rejected the access token. Check the token and payment environment in .env.local, then restart the dev server.",
 		"checkoutUnavailable": "Checkout unavailable",
 		"chooseNamedPlan": "Choose {plan}",
 		"choosePlan": "Choose plan",

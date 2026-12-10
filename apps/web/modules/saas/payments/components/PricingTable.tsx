@@ -1,5 +1,6 @@
 "use client";
 import { LocaleLink } from "@i18n/routing";
+import { isDefinedError } from "@orpc/client";
 import { type Config, config } from "@repo/config";
 import { BillingPeriodSwitch } from "@saas/payments/components/BillingPeriodSwitch";
 import { usePlanData } from "@saas/payments/hooks/plan-data";
@@ -52,7 +53,19 @@ export function PricingTable({
 		orpc.payments.createCheckoutLink.mutationOptions({
 			onSuccess: ({ checkoutLink }) =>
 				window.location.assign(checkoutLink),
-			onError: () => toast.error(t("pricing.checkoutError")),
+			onError: (error) => {
+				const providerAuthFailed =
+					process.env.NODE_ENV === "development" &&
+					isDefinedError(error) &&
+					error.code === "CHECKOUT_PROVIDER_AUTH_FAILED";
+				toast.error(
+					t(
+						providerAuthFailed
+							? "pricing.checkoutProviderAuthError"
+							: "pricing.checkoutError",
+					),
+				);
+			},
 		}),
 	);
 

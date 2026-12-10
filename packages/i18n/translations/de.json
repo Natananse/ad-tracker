@@ -459,6 +459,7 @@
 	"pricing": {
 		"billingPeriod": "Abrechnungszeitraum",
 		"checkoutError": "Die Kasse konnte nicht geöffnet werden. Bitte versuche es erneut.",
+		"checkoutProviderAuthError": "Der Zahlungsanbieter hat das Zugriffstoken abgelehnt. Prüfe das Token und die Zahlungsumgebung in .env.local und starte den Entwicklungsserver neu.",
 		"checkoutUnavailable": "Kasse nicht verfügbar",
 		"chooseNamedPlan": "{plan} auswählen",
 		"choosePlan": "Plan auswählen",

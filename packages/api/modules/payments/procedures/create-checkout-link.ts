@@ -16,6 +16,12 @@ export const createCheckoutLink = protectedProcedure
 	// Authenticated, but every call hits the payment provider's API.
 	.use(createRateLimitMiddleware("checkout", config.rateLimits.api.checkout))
 	.use(localeMiddleware)
+	.errors({
+		CHECKOUT_PROVIDER_AUTH_FAILED: {
+			status: 502,
+			message: "The payment provider rejected the checkout credentials.",
+		},
+	})
 	.route({
 		method: "POST",
 		path: "/payments/create-checkout-link",
@@ -36,6 +42,7 @@ export const createCheckoutLink = protectedProcedure
 		async ({
 			input: { productId, redirectUrl, type, organizationId },
 			context: { user },
+			errors,
 		}) => {
 			const safeRedirectUrl = getSafeRedirectUrl(redirectUrl);
 
@@ -129,6 +136,16 @@ export const createCheckoutLink = protectedProcedure
 
 				return { checkoutLink };
 			} catch (e) {
+				if (
+					e instanceof Error &&
+					"statusCode" in e &&
+					e.statusCode === 401
+				) {
+					logger.error(
+						"Checkout provider rejected its access token. Check that the token belongs to the configured payment environment.",
+					);
+					throw errors.CHECKOUT_PROVIDER_AUTH_FAILED();
+				}
 				logger.error(e);
 				throw new ORPCError("INTERNAL_SERVER_ERROR");
 			}

@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "generatorVersion": "0.0.0",
-  "generatedAt": "2026-12-10T00:56:30.919Z",
+  "generatedAt": "2026-12-10T01:24:54.382Z",
   "outputPath": "/home/natnael/ad tracking saas/adstracking/packages/database/prisma/zod",
   "files": [
     "index.ts"

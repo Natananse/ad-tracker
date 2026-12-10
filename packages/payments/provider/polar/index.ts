@@ -35,11 +35,14 @@ function getPolarClient() {
 		throw new Error("Missing env variable POLAR_ACCESS_TOKEN");
 	}
 
-	polarClient = new Polar({
-		accessToken: polarAccessToken,
-		server:
-			process.env.NODE_ENV === "production" ? "production" : "sandbox",
-	});
+	const server =
+		process.env.POLAR_SERVER ??
+		(process.env.NODE_ENV === "production" ? "production" : "sandbox");
+	if (server !== "production" && server !== "sandbox") {
+		throw new Error("POLAR_SERVER must be production or sandbox");
+	}
+
+	polarClient = new Polar({ accessToken: polarAccessToken, server });
 
 	return polarClient;
 }
