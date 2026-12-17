@@ -7,9 +7,9 @@
 		"openai": "^5.23.2"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.7",
+		"@biomejs/biome": "^2.6.11",
 		"@repo/tsconfig": "workspace:*",
-		"@types/react": "^19.3.3",
+		"@types/react": "^19.3.4",
 		"typescript": "^7.0.2"
 	},
 	"main": "./index.ts",
